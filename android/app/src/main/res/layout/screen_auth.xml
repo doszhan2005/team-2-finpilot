@@ -1,0 +1,16 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center_vertical" android:padding="24dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="FinPilot" android:textSize="38sp" android:textStyle="bold" android:textColor="#087F5B"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Қаржыңыз өз қолыңызда" android:textSize="16sp" android:layout_marginBottom="28dp"/>
+        <TextView android:id="@id/screen_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="24sp" android:textStyle="bold"/>
+        <EditText android:id="@id/auth_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Аты-жөні" android:inputType="textPersonName" android:autofillHints="name" android:visibility="gone"/>
+        <EditText android:id="@id/auth_email" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Email" android:inputType="textEmailAddress" android:autofillHints="emailAddress"/>
+        <EditText android:id="@id/auth_password" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Құпиясөз" android:inputType="textPassword" android:autofillHints="password"/>
+        <EditText android:id="@id/auth_confirm" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Құпиясөзді қайталаңыз" android:inputType="textPassword" android:visibility="gone"/>
+        <TextView android:id="@id/auth_error" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#B91C1C" android:accessibilityLiveRegion="polite"/>
+        <Button android:id="@id/auth_submit" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="16dp" android:textColor="#FFFFFF" android:backgroundTint="#087F5B"/>
+        <Button android:id="@id/auth_switch" android:layout_width="match_parent" android:layout_height="wrap_content" style="?android:attr/borderlessButtonStyle" android:textColor="#087F5B"/>
+    </LinearLayout>
+</ScrollView>
