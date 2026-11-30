@@ -45,6 +45,8 @@ $routes = function (): void {
         Route::post('/budgets/{id}/restore', [BudgetController::class, 'restore'])->whereNumber('id');
         Route::post('/budgets/plan', BudgetPlanController::class);
         Route::get('/statistics', [StatisticsController::class, 'index']);
+        Route::get('/reports/monthly', [StatisticsController::class, 'monthly']);
+        Route::get('/reports/monthly.csv', [StatisticsController::class, 'export']);
         Route::get('/tags', [TagController::class, 'index']);
         Route::post('/tags', [TagController::class, 'store']);
         Route::put('/transactions/{id}/tags', [TagController::class, 'sync'])->whereNumber('id');

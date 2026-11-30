@@ -24,6 +24,8 @@ Versioned register/login returns HS256 JWT access tokens (1-hour lifetime), sign
 | POST | /budgets/{id}/restore | Restore previous amount once |
 | POST | /budgets/plan | income, strategy (50-30-20/equal) |
 | GET | /statistics | period (daily/monthly/yearly), date (YYYY-MM-DD), currency |
+| GET | /reports/monthly | month (YYYY-MM), currency; JSON report for mobile PDF rendering |
+| GET | /reports/monthly.csv | month, currency; downloadable UTF-8 CSV (Excel compatible, not XLSX) |
 | GET / POST | /tags | List / name |
 | PUT | /transactions/{id}/tags | tag_ids (array of owned tag IDs) |
 | GET | /exchange-rates | base (KZT/USD/EUR/RUB); external provider, one-hour cache |

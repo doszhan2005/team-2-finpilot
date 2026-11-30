@@ -6,7 +6,7 @@ use App\Domain\Finance\CsvAdapter;
 use App\Domain\Finance\SignedCsvAdapter;
 use App\Domain\Finance\StandardCsvAdapter;
 use App\Models\Category;
-use App\Repositories\TransactionRepository;
+use App\Repositories\TransactionStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class CsvImportController extends Controller
 {
-    public function __construct(private TransactionRepository $repository) {}
+    public function __construct(private TransactionStore $repository) {}
 
     public function __invoke(Request $request): JsonResponse
     {

@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,5 +22,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->report(function (\Throwable $exception) {
+            if (request()->is('api/*')) {
+                Log::error('api.exception', ['exception_type' => $exception::class]);
+
+                return false;
+            }
+
+            return null;
+        });
         $exceptions->respond(fn ($response) => app(ApiErrorResponse::class)->normalize($response));
     })->create();

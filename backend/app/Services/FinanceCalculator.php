@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Domain\Finance\StatisticsCalculator;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
-class FinanceCalculator
+class FinanceCalculator implements StatisticsCalculator
 {
     // Жалпы кірісті есептеу
     public function totalIncome(array $transactions): int

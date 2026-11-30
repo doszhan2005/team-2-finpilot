@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Finance\TransactionUndo;
 use App\Models\Category;
 use App\Models\Transaction;
-use App\Repositories\TransactionRepository;
+use App\Repositories\TransactionStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 class TransactionController extends Controller
 {
     public function __construct(
-        private TransactionRepository $repository,
+        private TransactionStore $repository,
         private TransactionUndo $undo
     ) {}
 

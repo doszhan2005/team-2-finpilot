@@ -7,12 +7,12 @@ use App\Models\Category;
 use App\Models\Tag;
 use App\Models\Transaction;
 use App\Models\TransactionMemento;
-use App\Repositories\TransactionRepository;
+use App\Repositories\TransactionStore;
 use Illuminate\Support\Facades\DB;
 
 final class TransactionUndo
 {
-    public function __construct(private TransactionRepository $repository) {}
+    public function __construct(private TransactionStore $repository) {}
 
     public function delete(int $userId, int $id): void
     {

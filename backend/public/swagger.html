@@ -279,6 +279,9 @@
     spec.paths["/profile"] = {get: operation("Own profile"), put: operation("Update own profile", "200", objectSchema({name: str, email: {type: "string", format: "email"}, current_password: {type: "string", format: "password"}}))};
     spec.paths["/admin/users/{id}/role"] = {parameters: [idParameter], put: operation("Change another user's role (Admin)", "200", objectSchema({role: {type: "string", enum: ["admin", "user"]}}, ["role"]))};
     spec.paths["/admin/users"].get.parameters = [query("page", int), query("per_page", int)];
+    spec.paths["/reports/monthly"] = {get: operation("Monthly report data", "200", undefined, [query("month", str), query("currency", currency)])};
+    spec.paths["/reports/monthly.csv"] = {get: operation("Download monthly CSV report", "200", undefined, [query("month", str), query("currency", currency)])};
+    spec.paths["/reports/monthly.csv"].get.responses["200"] = {description: "UTF-8 CSV download", content: {"text/csv": {schema: {type: "string", format: "binary"}}}};
     for (const path of Object.values(spec.paths)) {
         for (const method of ["get", "post", "put", "delete"]) {
             if (path[method]) {

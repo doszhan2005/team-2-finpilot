@@ -5,18 +5,20 @@ namespace App\Http\Controllers;
 use App\Domain\Finance\DailyStatistics;
 use App\Domain\Finance\FinancialReportBuilder;
 use App\Domain\Finance\Money;
+use App\Domain\Finance\MonthlyReportCsv;
 use App\Domain\Finance\MonthlyStatistics;
+use App\Domain\Finance\StatisticsCalculator;
 use App\Domain\Finance\TransactionQuery;
 use App\Domain\Finance\YearlyStatistics;
 use App\Models\Category;
 use App\Models\Transaction;
-use App\Services\FinanceCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StatisticsController extends Controller
 {
-    public function __construct(private TransactionQuery $query, private FinanceCalculator $calculator) {}
+    public function __construct(private TransactionQuery $query, private StatisticsCalculator $calculator) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -25,10 +27,41 @@ class StatisticsController extends Controller
             'date' => 'sometimes|date_format:Y-m-d',
             'currency' => 'sometimes|in:KZT,USD,EUR,RUB',
         ]);
-        $period = $data['period'] ?? 'monthly';
-        $date = $data['date'] ?? now()->toDateString();
-        $currency = $data['currency'] ?? 'KZT';
-        $rows = $this->rows($request->user()->id, $currency, $period, $date);
+        return response()->json($this->report($request->user()->id, $data['period'] ?? 'monthly', $data['date'] ?? now()->toDateString(), $data['currency'] ?? 'KZT'));
+    }
+
+    /** Return data for a monthly report; the mobile client can render its PDF. */
+    public function monthly(Request $request): JsonResponse
+    {
+        return response()->json($this->monthlyReport($request));
+    }
+
+    /** Download an Excel-compatible UTF-8 CSV report. */
+    public function export(Request $request, MonthlyReportCsv $csv): StreamedResponse
+    {
+        $report = $this->monthlyReport($request);
+        $filename = 'finpilot-'.substr($report['date'], 0, 7).'-'.$report['currency'].'.csv';
+
+        return response()->streamDownload(function () use ($report, $csv): void {
+            $stream = fopen('php://output', 'w');
+            $csv->write($stream, $report);
+            fclose($stream);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function monthlyReport(Request $request): array
+    {
+        $data = $request->validate([
+            'month' => 'sometimes|date_format:Y-m',
+            'currency' => 'sometimes|in:KZT,USD,EUR,RUB',
+        ]);
+
+        return $this->report($request->user()->id, 'monthly', ($data['month'] ?? now()->format('Y-m')).'-01', $data['currency'] ?? 'KZT');
+    }
+
+    private function report(int $userId, string $period, string $date, string $currency): array
+    {
+        $rows = $this->rows($userId, $currency, $period, $date);
         $strategy = match ($period) {
             'daily' => new DailyStatistics,
             'yearly' => new YearlyStatistics,
@@ -36,11 +69,11 @@ class StatisticsController extends Controller
         };
         $totals = $strategy->calculate($this->calculator, $rows, $date);
 
-        return response()->json((new FinancialReportBuilder)
+        return (new FinancialReportBuilder)
             ->period($period, $date, $currency)
             ->totals($totals)
-            ->categories($this->categories($request->user()->id, $rows))
-            ->build());
+            ->categories($this->categories($userId, $rows))
+            ->build();
     }
 
     private function rows(int $userId, string $currency, string $period, string $date): array

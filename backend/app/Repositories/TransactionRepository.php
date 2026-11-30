@@ -5,7 +5,7 @@ namespace App\Repositories;
 use App\Models\Transaction;
 use Illuminate\Database\Eloquent\Collection;
 
-class TransactionRepository
+class TransactionRepository implements TransactionStore
 {
     public function all(int $userId): Collection
     {

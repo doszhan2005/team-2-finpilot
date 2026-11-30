@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Domain\Finance\StatisticsCalculator;
+use App\Repositories\TransactionRepository;
+use App\Repositories\TransactionStore;
+use App\Services\FinanceCalculator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +15,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(TransactionStore::class, TransactionRepository::class);
+        $this->app->bind(StatisticsCalculator::class, FinanceCalculator::class);
     }
 
     /**
