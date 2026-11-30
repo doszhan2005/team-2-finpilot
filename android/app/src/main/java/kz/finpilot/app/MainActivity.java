@@ -13,6 +13,10 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import android.graphics.Color;
 
 public class MainActivity extends Activity {
     private final Session session = new Session();
@@ -23,8 +27,15 @@ public class MainActivity extends Activity {
     private int generation = 0;
     private String screen = "auth";
     private boolean busy = false;
+    private String filterType, filterFrom, filterTo, filterSearch;
+    private Long filterCategory;
+    private long deletedId;
     private final FinanceRepository.Observer observer = () -> {
-        if (session.active() && "home".equals(screen)) dashboard();
+        if (!session.active()) return;
+        if ("history".equals(screen)) history(1);
+        else if ("budget".equals(screen)) budget();
+        else if ("categories".equals(screen)) categories();
+        else dashboard();
     };
 
     @Override public void onCreate(Bundle state) {
@@ -91,9 +102,13 @@ public class MainActivity extends Activity {
             if (isDestroyed() || g != generation) return;
             finishRequest();
             if (status == 401 && session.active()) {
-                session.clear(); auth(false); toast("Сессия аяқталды. Қайта кіріңіз.");
+                endSession(); toast("Сессия аяқталды. Қайта кіріңіз.");
             } else failure.error(status);
         });
+    }
+    private void endSession() {
+        session.clear(); filterType = filterFrom = filterTo = filterSearch = null;
+        filterCategory = null; deletedId = 0; auth(false);
     }
     private void finishRequest() { busy = false; loading.setVisibility(View.INVISIBLE); }
     private String message(int status) {
@@ -147,7 +162,9 @@ public class MainActivity extends Activity {
         click(R.id.add_expense, () -> transaction("expense"));
         click(R.id.add_account, this::accountForm);
         click(R.id.dashboard_refresh, this::dashboard);
-        click(R.id.dashboard_logout, () -> request(repo.api.logout(), result -> { session.clear(); auth(false); }));
+        click(R.id.dashboard_logout, () -> request(repo.api.logout(), result -> endSession()));
+        click(R.id.dashboard_profile, this::profile);
+        click(R.id.dashboard_categories, this::categories);
         request(repo.api.accounts(), accounts -> {
             ((TextView)findViewById(R.id.dashboard_balance)).setText(Money.sumKzt(accounts) + " ₸");
             StringBuilder rows = new StringBuilder();
@@ -186,8 +203,8 @@ public class MainActivity extends Activity {
     private void accountForm() {
         LinearLayout c = page("account", "Жаңа шот");
         EditText name = field(c, "Шот атауы", InputType.TYPE_CLASS_TEXT);
-        Spinner type = select(c, List.of("cash", "card", "deposit"));
-        Spinner currency = select(c, List.of("KZT", "USD", "EUR", "RUB"));
+        Spinner type = select(c, Arrays.asList("cash", "card", "deposit"));
+        Spinner currency = select(c, Arrays.asList("KZT", "USD", "EUR", "RUB"));
         EditText opening = field(c, "Бастапқы баланс (міндетті емес)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         button(c, "Сақтау", () -> {
             if (value(name).isEmpty()) { toast("Атау енгізіңіз."); return; }
@@ -196,30 +213,37 @@ public class MainActivity extends Activity {
             data.addProperty("currency", currency.getSelectedItem().toString());
             try { data.addProperty("opening_balance", value(opening).isEmpty() || value(opening).matches("0([.,]0{1,2})?") ? "0.00" : Money.positive(value(opening))); }
             catch (RuntimeException e) { toast("Бастапқы балансты тексеріңіз."); return; }
-            request(repo.api.createAccount(data), a -> { dashboard(); toast("Шот қосылды."); });
+            request(repo.api.createAccount(data), a -> { toast("Шот қосылды."); repo.publish(); });
         });
     }
-    private void transaction(String type) {
-        LinearLayout c = page("transaction", "income".equals(type) ? "Кіріс қосу" : "Шығыс қосу");
+    private void transaction(String type) { transaction(type, null); }
+    private void transaction(String type, Api.Transaction existing) {
+        LinearLayout c = page("transaction", existing != null ? "Операцияны өңдеу" : ("income".equals(type) ? "Кіріс қосу" : "Шығыс қосу"));
         request(repo.api.accounts(), accounts -> {
             if (accounts.isEmpty()) { label(c, "Алдымен шот қосыңыз.", 16); button(c, "Шот қосу", this::accountForm); return; }
             request(repo.api.categories(), all -> {
                 List<Api.Category> categories = new ArrayList<>();
                 for (Api.Category cat : all) if (type.equals(cat.type)) categories.add(cat);
                 if (categories.isEmpty()) { label(c, "Санат жоқ.", 16); return; }
-                transactionFields(c, type, accounts, categories);
+                transactionFields(c, type, accounts, categories, existing);
             });
         });
     }
-    private void transactionFields(LinearLayout c, String type, List<Api.Account> accounts, List<Api.Category> categories) {
+    private void transactionFields(LinearLayout c, String type, List<Api.Account> accounts, List<Api.Category> categories, Api.Transaction existing) {
+        label(c, "Шот және санат", 16);
         Spinner account = select(c, accounts), category = select(c, categories);
         category.setId(R.id.transaction_category);
         EditText amount = field(c, "Сома", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         amount.setId(R.id.transaction_amount);
-        EditText date = field(c, "ЖЖЖЖ-АА-КК", InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE);
-        date.setText(LocalDate.now().toString());
+        EditText date = field(c, "ЖЖЖЖ-АА-КК", InputType.TYPE_CLASS_TEXT);
+        date.setText(existing == null ? LocalDate.now().toString() : existing.transaction_date);
         EditText description = field(c, "Сипаттама", InputType.TYPE_CLASS_TEXT);
         description.setId(R.id.transaction_description);
+        if (existing != null) {
+            amount.setText(existing.amount); description.setText(existing.description);
+            for (int i = 0; i < accounts.size(); i++) if (existing.account_id != null && accounts.get(i).id == existing.account_id) account.setSelection(i);
+            for (int i = 0; i < categories.size(); i++) if (categories.get(i).id == existing.category_id) category.setSelection(i);
+        }
         button(c, "Сақтау", () -> {
             JsonObject data = new JsonObject();
             try { data.addProperty("amount", Money.positive(value(amount))); data.addProperty("transaction_date", LocalDate.parse(value(date)).toString()); }
@@ -227,22 +251,126 @@ public class MainActivity extends Activity {
             data.addProperty("type", type); data.addProperty("account_id", ((Api.Account)account.getSelectedItem()).id);
             data.addProperty("category_id", ((Api.Category)category.getSelectedItem()).id);
             data.addProperty("description", value(description));
-            request(repo.api.createTransaction(data), result -> { dashboard(); toast("Транзакция сақталды."); });
+            request(existing == null ? repo.api.createTransaction(data) : repo.api.updateTransaction(existing.id, data), result -> { toast("Транзакция сақталды."); repo.publish(); });
         }).setId(R.id.transaction_save);
     }
     private void history(int page) {
         LinearLayout c = page("history", "Транзакциялар тарихы");
-        request(repo.api.transactions(page, 20), result -> {
-            if (result.data == null || result.data.isEmpty()) label(c, "Транзакциялар жоқ.", 16);
-            else for (Api.Transaction t : result.data) {
-                String sign = "income".equals(t.type) ? "+" : "−";
-                TextView row = label(c, sign + t.amount + " · шот #" + t.account_id + "\n" + t.transaction_date + "   " + (t.description == null ? "" : t.description), 16);
-                row.setTextColor(android.graphics.Color.parseColor("income".equals(t.type) ? "#087F5B" : "#B91C1C"));
-            }
-            label(c, "Бет " + result.current_page + " / " + result.last_page, 14);
-            if (page > 1) button(c, "Алдыңғы", () -> history(page - 1));
-            if (page < result.last_page) button(c, "Келесі", () -> history(page + 1));
+        button(c, "Іздеу және сүзгі", this::historyFilters);
+        if (deletedId != 0) button(c, "Соңғы жоюды қайтару", () ->
+            request(repo.api.restoreTransaction(deletedId), restored -> { deletedId = 0; repo.publish(); }));
+        request(repo.api.categories(), categories -> {
+            Map<Long, String> names = new HashMap<>();
+            for (Api.Category category : categories) names.put(category.id, category.name);
+            request(repo.api.accounts(), accounts -> {
+                Map<Long, Api.Account> byId = new HashMap<>();
+                for (Api.Account account : accounts) byId.put(account.id, account);
+                request(repo.api.transactions(page, 20, filterType, filterFrom, filterTo, filterSearch, filterCategory),
+                    result -> historyRows(c, page, result, names, byId));
+            });
         });
+    }
+    private void historyRows(LinearLayout c, int page, Api.Page result, Map<Long, String> names, Map<Long, Api.Account> accounts) {
+        if (result.data == null || result.data.isEmpty()) label(c, "Транзакциялар жоқ.", 16);
+        else for (Api.Transaction t : result.data) {
+            boolean income = "income".equals(t.type);
+            Api.Account account = accounts.get(t.account_id);
+            String currency = account == null ? "KZT" : account.currency;
+            TextView row = label(c, (income ? "+" : "−") + t.amount + " " + currency + " · " + names.getOrDefault(t.category_id, "Санат") +
+                "\n" + t.transaction_date + " · " + (t.description == null ? "" : t.description), 16);
+            row.setTextColor(Color.parseColor(income ? "#087F5B" : "#B91C1C"));
+            row.setOnClickListener(v -> { if (!busy) transactionActions(t); });
+        }
+        label(c, "Өңдеу үшін операцияны басыңыз. Бет " + result.current_page + " / " + result.last_page, 14);
+        if (page > 1) button(c, "Алдыңғы", () -> history(page - 1));
+        if (page < result.last_page) button(c, "Келесі", () -> history(page + 1));
+    }
+    private void transactionActions(Api.Transaction t) {
+        new AlertDialog.Builder(this).setTitle("Операция")
+            .setItems(new String[]{"Өзгерту", "Жою"}, (d, which) -> {
+                if (which == 0) transaction(t.type, t);
+                else new AlertDialog.Builder(this).setMessage("Операцияны жою керек пе?")
+                    .setNegativeButton("Жоқ", null).setPositiveButton("Жою", (dialog, w) ->
+                        request(repo.api.deleteTransaction(t.id), ignored -> { deletedId = t.id; repo.publish(); })).show();
+            }).show();
+    }
+    private String optional(EditText field) { return value(field).isEmpty() ? null : value(field); }
+    private void historyFilters() {
+        LinearLayout c = page("filter", "Іздеу және сүзгі");
+        Spinner type = select(c, Arrays.asList("Барлығы", "income", "expense"));
+        if ("income".equals(filterType)) type.setSelection(1);
+        if ("expense".equals(filterType)) type.setSelection(2);
+        EditText from = field(c, "Бастапқы күн (ЖЖЖЖ-АА-КК)", InputType.TYPE_CLASS_TEXT);
+        EditText to = field(c, "Соңғы күн (ЖЖЖЖ-АА-КК)", InputType.TYPE_CLASS_TEXT);
+        EditText search = field(c, "Сипаттама бойынша іздеу", InputType.TYPE_CLASS_TEXT);
+        from.setText(filterFrom); to.setText(filterTo); search.setText(filterSearch);
+        request(repo.api.categories(), cats -> {
+            Api.Category all = new Api.Category(); all.name = "Барлық санаттар";
+            List<Api.Category> options = new ArrayList<>(); options.add(all); options.addAll(cats);
+            Spinner category = select(c, options);
+            if (filterCategory != null) for (int i = 0; i < options.size(); i++)
+                if (options.get(i).id == filterCategory) category.setSelection(i);
+            button(c, "Қолдану", () -> {
+                try {
+                    if (optional(from) != null) LocalDate.parse(value(from));
+                    if (optional(to) != null) LocalDate.parse(value(to));
+                    if (optional(from) != null && optional(to) != null && LocalDate.parse(value(from)).isAfter(LocalDate.parse(value(to)))) throw new IllegalArgumentException();
+                } catch (RuntimeException e) { toast("Күн аралығын тексеріңіз."); return; }
+                filterType = type.getSelectedItemPosition() == 0 ? null : type.getSelectedItem().toString();
+                filterFrom = optional(from); filterTo = optional(to); filterSearch = optional(search);
+                long id = ((Api.Category)category.getSelectedItem()).id;
+                filterCategory = id == 0 ? null : id; history(1);
+            });
+            button(c, "Тазарту", () -> {
+                filterType = filterFrom = filterTo = filterSearch = null; filterCategory = null; history(1);
+            });
+        });
+    }
+    private void profile() {
+        LinearLayout c = page("profile", "Менің профилім");
+        request(repo.api.profile(), p -> {
+            label(c, "Рөл: " + p.role, 16);
+            EditText name = field(c, "Аты-жөні", InputType.TYPE_CLASS_TEXT);
+            name.setText(p.user.name);
+            EditText email = field(c, "Email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+            email.setText(p.user.email);
+            EditText password = field(c, "Email өзгерсе, қазіргі құпиясөз", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            button(c, "Сақтау", () -> {
+                if (value(name).isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(value(email)).matches()) { toast("Деректерді тексеріңіз."); return; }
+                JsonObject data = new JsonObject(); data.addProperty("name", value(name)); data.addProperty("email", value(email));
+                if (!value(email).equals(p.user.email)) data.addProperty("current_password", password.getText().toString());
+                request(repo.api.updateProfile(data), result -> { password.setText(""); toast("Профиль сақталды."); profile(); });
+            });
+        });
+    }
+    private void categories() {
+        LinearLayout c = page("categories", "Санаттар");
+        EditText name = field(c, "Жаңа санат", InputType.TYPE_CLASS_TEXT);
+        Spinner type = select(c, Arrays.asList("income", "expense"));
+        button(c, "Қосу", () -> {
+            if (value(name).isEmpty()) { toast("Санат атауын енгізіңіз."); return; }
+            JsonObject data = new JsonObject(); data.addProperty("name", value(name)); data.addProperty("type", type.getSelectedItem().toString());
+            request(repo.api.createCategory(data), category -> repo.publish());
+        });
+        request(repo.api.categories(), categories -> {
+            for (Api.Category cat : categories) button(c, cat.name + " · " + cat.type, () -> categoryActions(cat));
+        });
+    }
+    private void categoryActions(Api.Category category) {
+        new AlertDialog.Builder(this).setTitle(category.name).setItems(new String[]{"Атауын өзгерту", "Жою"}, (d, w) -> {
+            if (w == 1) new AlertDialog.Builder(this).setMessage("Санатты жою керек пе?")
+                .setNegativeButton("Жоқ", null).setPositiveButton("Жою", (dialog, i) ->
+                    request(repo.api.deleteCategory(category.id), ignored -> repo.publish())).show();
+            else {
+                EditText name = new EditText(this); name.setText(category.name);
+                new AlertDialog.Builder(this).setTitle("Жаңа атауы").setView(name).setNegativeButton("Болдырмау", null)
+                    .setPositiveButton("Сақтау", (dialog, i) -> {
+                        if (value(name).isEmpty()) { toast("Атау енгізіңіз."); return; }
+                        JsonObject data = new JsonObject(); data.addProperty("name", value(name));
+                        request(repo.api.updateCategory(category.id, data), updated -> repo.publish());
+                    }).show();
+            }
+        }).show();
     }
     private void budget() {
         LinearLayout c = page("budget", "Айлық бюджет");
@@ -254,7 +382,7 @@ public class MainActivity extends Activity {
             try { data.addProperty("amount", Money.positive(value(amount))); }
             catch (RuntimeException e) { toast("Соманы тексеріңіз."); return; }
             data.addProperty("month", month); data.addProperty("currency", "KZT");
-            request(repo.api.createBudget(data), result -> budget());
+            request(repo.api.createBudget(data), result -> repo.publish());
         });
         request(repo.api.budgets(month), budgets -> {
             if (budgets.isEmpty()) label(c, "Бюджет орнатылмаған.", 16);
@@ -263,13 +391,14 @@ public class MainActivity extends Activity {
                 ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
                 progress.setMax(100); progress.setProgress((int)Math.min(100, Math.max(0, b.used_percent))); c.addView(progress);
                 label(c, b.used_percent + "% " + (b.warning ? " — лимитке жақындадыңыз!" : ""), 16);
+                if (b.previous_amount != null) button(c, "Алдыңғы лимитті қайтару", () -> request(repo.api.restoreBudget(b.id), restored -> repo.publish()));
             }
         });
     }
     private void statistics() {
         LinearLayout c = page("statistics", "Қаржылық статистика");
-        Spinner period = select(c, List.of("monthly", "daily", "yearly"));
-        Spinner currency = select(c, List.of("KZT", "USD", "EUR", "RUB"));
+        Spinner period = select(c, Arrays.asList("monthly", "daily", "yearly"));
+        Spinner currency = select(c, Arrays.asList("KZT", "USD", "EUR", "RUB"));
         LinearLayout result = new LinearLayout(this); result.setOrientation(LinearLayout.VERTICAL);
         Runnable load = () -> request(repo.api.statistics(period.getSelectedItem().toString(), LocalDate.now().toString(), currency.getSelectedItem().toString()), s -> {
             result.removeAllViews(); label(result, "Кіріс: " + s.income + " " + s.currency, 20);

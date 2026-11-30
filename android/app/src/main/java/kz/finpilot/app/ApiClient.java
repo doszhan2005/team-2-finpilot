@@ -14,6 +14,8 @@ final class ApiClient {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
             .retryOnConnectionFailure(false)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .addInterceptor(chain -> {
                 Request original = chain.request();
                 Request.Builder request = original.newBuilder().header("Accept", "application/json");

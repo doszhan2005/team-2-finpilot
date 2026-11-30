@@ -22,7 +22,7 @@ final class FinanceRepository {
     <T> void request(Call<T> call, Result<T> result, Failure failure) {
         call.enqueue(new Callback<T>() {
             @Override public void onResponse(Call<T> c, Response<T> response) {
-                if (response.isSuccessful() && response.body() != null) result.success(response.body());
+                if (response.isSuccessful() && (response.body() != null || response.code() == 204)) result.success(response.body());
                 else failure.error(response.code());
             }
             @Override public void onFailure(Call<T> c, Throwable error) { failure.error(0); }
