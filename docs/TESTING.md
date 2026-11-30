@@ -20,8 +20,27 @@
 | [AuthenticationApiTest.php](../backend/tests/Feature/AuthenticationApiTest.php) | 10 | Тіркелу, пароль хэші, токен, рөлдер, рұқсат |
 | [TransactionApiTest.php](../backend/tests/Feature/TransactionApiTest.php) | 13 | CRUD, санаттар, сома валидациясы, басқа пайдаланушының жазбасын қорғау |
 | [ExampleTest.php](../backend/tests/Feature/ExampleTest.php) | 1 | Web түбірлік маршруттың қолжетімділігі |
+| [FinancePatternsTest.php](../backend/tests/Unit/FinancePatternsTest.php) | 5 | Ақша есептеуі, Strategy, Builder, CSV Adapter |
+| [FinanceModulesTest.php](../backend/tests/Feature/FinanceModulesTest.php) | 9 | Шоттар, бюджет, статистика, CSV, тегтер, сыртқы API fake, Memento |
+| [JwtApiTest.php](../backend/tests/Feature/JwtApiTest.php) | 4 | JWT, legacy үйлесімділік, мерзім және қолтаңба |
+| [BackendContractTest.php](../backend/tests/Feature/BackendContractTest.php) | 4 | Профиль, Admin, M:N бюджет, бірыңғай қате форматы |
+| [MonthlyReportTest.php](../backend/tests/Feature/MonthlyReportTest.php) | 1 | Айлық JSON/CSV есебі және қауіпсіз экспорт |
 
 ## 3. Расталған нәтиже
+
+[CI run №46388835505](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46388835505), commit `004bb8f` (Backend PR #32):
+
+| Көрсеткіш | Нәтиже |
+|---|---|
+| Unit | 45 passed, 67 assertions |
+| Feature | 42 passed, 213 assertions (41 API integration + 1 web smoke) |
+| Барлығы | 87 tests, 280 assertions |
+| Service/domain line coverage | 99,44% (179/180), минимум 60% |
+| Laravel Pint / MySQL 8.4 / Docker startup | PASS |
+
+Coverage scope: `backend/app/Services` және `backend/app/Domain`. Unit және Feature suite бірге орындалып, coverage есептеледі. Сыртқы валюта API-ы тесттерде fake арқылы тексерілген; live provider қолжетімділігі бөлек тексеріледі.
+
+### Бұрынғы QA baseline (тарихи нәтиже)
 
 [CI run №46165515147](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46165515147), commit `e96ff45`:
 
@@ -34,7 +53,7 @@
 | MySQL integration | PASS |
 | Coverage report | GitHub Actions artifact: `backend-service-coverage` |
 
-Coverage тек қазіргі `backend/app/Services` (FinanceCalculator) кодына қатысты. Ол бүкіл Laravel жүйесінің немесе Android қосымшасының coverage-і емес. Жаңа service/domain модульдері қосылғанда coverage scope және тесттер толықтырылады.
+Бұрынғы 100% coverage тек `backend/app/Services` (FinanceCalculator) кодына қатысты. Бұл тарихи өлшем; жаңа scope жоғарыда көрсетілген. Екі көрсеткіш те бүкіл Laravel немесе Android қосымшасының coverage-і емес.
 
 ## 4. Тесттерді іске қосу
 
@@ -52,7 +71,7 @@ vendor/bin/pint --test
 PCOV немесе Xdebug қолжетімді болғанда:
 
 ```bash
-vendor/bin/phpunit --testsuite=Unit --coverage-text --coverage-clover build/coverage.xml
+vendor/bin/phpunit --coverage-text --coverage-clover build/coverage.xml
 ```
 
 CI: [workflow](../.github/workflows/ci.yml) — build → linter → unit → MySQL integration → coverage gate. Coverage 60%-дан төмен болса, CI сәтсіз аяқталады.

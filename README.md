@@ -240,9 +240,9 @@ https://github.com/doszhan2005/team-2-finpilot
 ## 12. Тестілеу және қауіпсіздік
 
 [![FinPilot CI](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/ci.yml)
-[![Service coverage 100%](https://img.shields.io/badge/service%20coverage-100%25-brightgreen)](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46165515147)
+[![Service and domain coverage 99.44%](https://img.shields.io/badge/service%20%26%20domain%20coverage-99.44%25-brightgreen)](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46388835505)
 
-Расталған CI нәтижесі (commit `e96ff45`): 40 Unit Test, 23 API Integration Test және 1 web smoke test сәтті өтті. Қазіргі service қабатының coverage-і 100% (59/59 жол); CI минимумы 60%. Coverage көрсеткіші бүкіл жүйеге емес, қазіргі service кодына қатысты.
+Расталған Backend CI нәтижесі (commit `004bb8f`): 45 Unit Test, 42 Feature Test (41 API integration және 1 web smoke), барлығы 87 тест пен 280 assertion сәтті өтті. Service/domain line coverage — 99,44% (179/180 жол), минимум 60%. Көрсеткіш `backend/app/Services` және `backend/app/Domain` кодтарына қатысты, бүкіл жүйеге емес.
 
 Жергілікті іске қосу:
 
@@ -251,6 +251,8 @@ docker compose up --build -d --wait
 ```
 
 Swagger UI: http://localhost:8000/swagger.html
+
+API v1 келісімі: [docs/API.md](docs/API.md). [MySQL ER диаграммасы](docs/ER_DIAGRAM.md). [Postman collection](docs/FinPilot.postman_collection.json).
 
 Тесттер:
 
