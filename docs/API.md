@@ -1,0 +1,54 @@
+# FinPilot REST API
+
+Base URL: `/api/v1/`. Legacy `/api/` routes remain available for older clients.
+Use HTTPS, Accept: application/json and Authorization: Bearer <token> for protected routes.
+Tokens are Laravel Sanctum opaque personal access tokens, not JWT or OAuth2.
+
+| Method | Route | Request / purpose |
+|---|---|---|
+| POST | /register | name, email, password |
+| POST | /login | email, password |
+| POST | /logout | Revoke current token |
+| GET | /categories | Owned categories |
+| POST | /categories | name, type |
+| PUT / DELETE | /categories/{id} | Rename (name) / delete unused category |
+| GET | /transactions | v1: paginated data; page, per_page (1–100), type, from, to, search |
+| POST | /transactions | category_id, optional account_id, type, amount, transaction_date, description |
+| GET / PUT / DELETE | /transactions/{id} | Owned transaction |
+| POST | /transactions/import | format, csv (UTF-8 text), optional account_id; max 500 rows |
+| GET / POST | /accounts | List balances / name, type (cash/card/deposit), currency, opening_balance |
+| PUT / DELETE | /accounts/{id} | Rename / delete unused account |
+| GET / POST | /budgets | month (YYYY-MM) / month, amount, optional category_id, currency |
+| POST | /budgets/{id}/restore | Restore previous amount once |
+| POST | /budgets/plan | income, strategy (50-30-20/equal) |
+| GET | /statistics | period (daily/monthly/yearly), date (YYYY-MM-DD), currency |
+| GET / POST | /tags | List / name |
+| PUT | /transactions/{id}/tags | tag_ids (array of owned tag IDs) |
+| GET | /exchange-rates | base (KZT/USD/EUR/RUB); external provider, one-hour cache |
+| GET | /admin/users | Admin only |
+
+Amount responses use decimal strings. Statistics and budget amounts are in the selected currency; legacy transactions without an account are KZT. Statistics balance is transaction net flow (not total account opening balances). Budget status includes spent, remaining, used_percent and warning (>=80%).
+HTTP 200/201/204 success; 401 unauthenticated; 403 forbidden; 404 missing or not owned; 409 conflict; 422 validation (message and errors); 429 rate limit; 503 FX provider unavailable.
+
+## CSV formats
+
+Standard comma-separated:
+```csv
+date,type,amount,category,description
+2026-11-30,income,10000,Salary,November
+```
+
+Signed semicolon-separated (negative = expense):
+```csv
+date;signed_amount;category;description
+2026-11-30;-2500,50;Food;Lunch
+```
+
+Import validates every row before saving; malformed input does not partially import. These are documented interchange formats, not verified bank-specific exports. Re-importing a file currently creates duplicate transactions.
+
+## Patterns
+
+Repository: TransactionRepository. Adapter: StandardCsvAdapter, SignedCsvAdapter.
+Strategy: DailyStatistics, MonthlyStatistics, YearlyStatistics, FiftyThirtyTwenty, EqualEnvelopes.
+Builder: FinancialReportBuilder. Memento: BudgetMemento (previous amount).
+Swagger UI: /swagger.html. Exchange rate data: https://www.exchangerate-api.com (not financial trading quotes).
