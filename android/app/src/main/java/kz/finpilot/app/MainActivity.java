@@ -2,6 +2,15 @@ package kz.finpilot.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
@@ -32,6 +41,12 @@ public class MainActivity extends Activity {
     private String filterType, filterFrom, filterTo, filterSearch;
     private Long filterCategory;
     private long deletedId;
+    private final ExecutorService files = Executors.newSingleThreadExecutor();
+    private static final int SAVE_PDF = 81, SAVE_CSV = 82, OPEN_CSV = 83;
+    private Api.Statistics pendingReport;
+    private byte[] pendingCsv;
+    private EditText csvInput;
+    private String currentRole;
     private final FinanceRepository.Observer observer = () -> {
         if (!session.active()) return;
         if ("history".equals(screen)) history(1);
@@ -61,6 +76,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (repo != null) repo.remove(observer);
         generation++;
+        files.shutdownNow();
         super.onDestroy();
     }
     private void open(String name, int layout) {
@@ -115,7 +131,8 @@ public class MainActivity extends Activity {
     }
     private void endSession() {
         session.clear(); filterType = filterFrom = filterTo = filterSearch = null;
-        filterCategory = null; deletedId = 0; auth(false);
+        filterCategory = null; deletedId = 0; currentRole = null;
+        pendingReport = null; pendingCsv = null; csvInput = null; auth(false);
     }
     private void finishRequest() { busy = false; loading.setVisibility(View.INVISIBLE); }
     private String message(int status) {
@@ -160,7 +177,7 @@ public class MainActivity extends Activity {
         error.setText("");
         request(register ? repo.api.register(data) : repo.api.login(data), auth -> {
             if (auth.token == null || auth.token.isEmpty()) { error.setText("Токен алынбады."); return; }
-            session.set(auth.token); dashboard();
+            session.set(auth.token); currentRole = auth.role; dashboard();
         }, status -> error.setText(message(status)));
     }
     private void dashboard() {
@@ -172,6 +189,7 @@ public class MainActivity extends Activity {
         click(R.id.dashboard_logout, () -> request(repo.api.logout(), result -> endSession()));
         click(R.id.dashboard_profile, this::profile);
         click(R.id.dashboard_categories, this::categories);
+        click(R.id.dashboard_tools, this::tools);
         request(repo.api.accounts(), accounts -> {
             ((TextView)findViewById(R.id.dashboard_balance)).setText(Money.sumKzt(accounts) + " ₸");
             StringBuilder rows = new StringBuilder();
@@ -344,7 +362,9 @@ public class MainActivity extends Activity {
     private void profile() {
         LinearLayout c = page("profile", "Менің профилім");
         request(repo.api.profile(), p -> {
+            currentRole = p.role;
             label(c, "Рөл: " + p.role, 16);
+            if ("admin".equals(p.role)) button(c, "Пайдаланушыларды басқару", () -> adminUsers(1, p.user.id));
             EditText name = field(c, "Аты-жөні", InputType.TYPE_CLASS_TEXT);
             name.setText(p.user.name);
             EditText email = field(c, "Email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -391,6 +411,7 @@ public class MainActivity extends Activity {
         LinearLayout c = page("budget", "Айлық бюджет");
         String month = YearMonth.now().toString();
         label(c, month + " · KZT", 18);
+        button(c, "Бюджет жоспарлау тәсілдері", this::planner);
         EditText amount = field(c, "Лимит", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         button(c, "Бюджет орнату", () -> {
             JsonObject data = new JsonObject();
@@ -433,6 +454,176 @@ public class MainActivity extends Activity {
             }
             });
         };
-        button(c, "Есептеу", load); c.addView(result); load.run();
+        button(c, "Есептеу", load);
+        button(c, "Айлық PDF", () -> exportReport(date, currency, true));
+        button(c, "Айлық CSV", () -> exportReport(date, currency, false));
+        c.addView(result); load.run();
+    }
+    private void tools() {
+        LinearLayout c = page("tools", "Қосымша мүмкіндіктер");
+        button(c, "Шоттарды басқару", this::manageAccounts);
+        button(c, "Валюта бағамдары", this::exchangeRates);
+        button(c, "CSV импорттау", this::importForm);
+        button(c, "Бюджет жоспарлау", this::planner);
+    }
+    private void manageAccounts() {
+        LinearLayout c = page("accounts", "Менің шоттарым");
+        button(c, "Жаңа шот", this::accountForm);
+        request(repo.api.accounts(), accounts -> {
+            for (Api.Account a : accounts)
+                button(c, a.name + " · " + a.balance + " " + a.currency, () -> accountActions(a));
+        });
+    }
+    private void accountActions(Api.Account a) {
+        new AlertDialog.Builder(this).setTitle(a.name).setItems(new String[]{"Атауын өзгерту", "Жою"}, (d, i) -> {
+            if (i == 1) {
+                new AlertDialog.Builder(this).setMessage("Бос шотты жою керек пе?")
+                    .setNegativeButton("Жоқ", null).setPositiveButton("Жою", (dialog, w) ->
+                        request(repo.api.deleteAccount(a.id), ignored -> manageAccounts())).show();
+                return;
+            }
+            EditText name = new EditText(this); name.setText(a.name);
+            new AlertDialog.Builder(this).setTitle("Шот атауы").setView(name).setNegativeButton("Болдырмау", null)
+                .setPositiveButton("Сақтау", (dialog, w) -> {
+                    if (value(name).isEmpty()) { toast("Атау енгізіңіз."); return; }
+                    JsonObject body = new JsonObject(); body.addProperty("name", value(name));
+                    request(repo.api.updateAccount(a.id, body), updated -> manageAccounts());
+                }).show();
+        }).show();
+    }
+    private void planner() {
+        LinearLayout c = page("planner", "Бюджет жоспарлау");
+        EditText income = field(c, "Айлық кіріс", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        Spinner strategy = select(c, Arrays.asList("50-30-20", "equal"));
+        TextView out = label(c, "50-30-20 немесе тең бөлу тәсілін таңдаңыз.", 16);
+        button(c, "Есептеу", () -> {
+            JsonObject body = new JsonObject();
+            try { body.addProperty("income", Money.positive(value(income))); }
+            catch (RuntimeException e) { toast("Соманы тексеріңіз."); return; }
+            body.addProperty("strategy", strategy.getSelectedItem().toString());
+            request(repo.api.budgetPlan(body), plan -> {
+                StringBuilder text = new StringBuilder("Ұсынылатын бөлу:\n");
+                if (plan.allocation != null) for (Map.Entry<String,String> e : plan.allocation.entrySet())
+                    text.append(e.getKey()).append(": ").append(e.getValue()).append("\n");
+                out.setText(text.toString());
+            });
+        });
+    }
+    private void exchangeRates() {
+        LinearLayout c = page("rates", "Валюта бағамдары");
+        Spinner base = select(c, Arrays.asList("KZT", "USD", "EUR", "RUB"));
+        TextView result = label(c, "", 18);
+        Runnable refresh = () -> request(repo.api.rates(base.getSelectedItem().toString()), rates -> {
+            StringBuilder text = new StringBuilder("1 " + rates.base + "\n");
+            if (rates.rates != null) for (Map.Entry<String,java.math.BigDecimal> e : rates.rates.entrySet())
+                text.append(e.getKey()).append("  ").append(e.getValue().toPlainString()).append("\n");
+            text.append("\nДереккөз: ExchangeRate-API\n").append(rates.updated_at == null ? "" : rates.updated_at);
+            result.setText(text.toString());
+        });
+        button(c, "Жаңарту", refresh); refresh.run();
+    }
+    private void importForm() {
+        LinearLayout c = page("import", "CSV импорт");
+        label(c, "Қолдау: standard (үтір) және signed (нүктелі үтір), ең көбі 500 жол. Бір файлды екі рет импорттамаңыз.", 15);
+        Spinner format = select(c, Arrays.asList("standard", "signed"));
+        EditText csv = field(c, "CSV мәтіні", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        csv.setMinLines(5); csvInput = csv;
+        button(c, "Файл таңдау", () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.setType("*/*"); i.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(i, OPEN_CSV);
+        });
+        request(repo.api.accounts(), accounts -> {
+            List<Api.Account> options = new ArrayList<>(); Api.Account none = new Api.Account();
+            none.name = "Шотсыз"; none.currency = "KZT"; options.add(none); options.addAll(accounts);
+            Spinner account = select(c, options);
+            button(c, "Импорттау", () -> {
+                if (value(csv).isEmpty() || value(csv).length() > 200000) { toast("CSV көлемін тексеріңіз."); return; }
+                JsonObject body = new JsonObject(); body.addProperty("csv", csv.getText().toString());
+                body.addProperty("format", format.getSelectedItem().toString());
+                long id = ((Api.Account)account.getSelectedItem()).id;
+                if (id != 0) body.addProperty("account_id", id);
+                new AlertDialog.Builder(this).setMessage("Файлдағы операцияларды импорттаймыз ба?")
+                    .setNegativeButton("Жоқ", null).setPositiveButton("Иә", (d,w) ->
+                        request(repo.api.importCsv(body), result -> { toast("Импортталды: " + result.imported); repo.publish(); })).show();
+            });
+        });
+    }
+    private void adminUsers(int page, long ownId) {
+        LinearLayout c = page("admin", "Пайдаланушылар");
+        request(repo.api.users(page, 20), result -> {
+            if (result.data != null) for (Api.User user : result.data) {
+                label(c, user.name + " · " + user.email + " · " + (user.role_id == 1 ? "admin" : "user"), 16);
+                if (user.id != ownId) button(c, "Рөлін өзгерту", () -> roleDialog(user, page, ownId));
+            }
+            if (page > 1) button(c, "Алдыңғы", () -> adminUsers(page-1, ownId));
+            if (page < result.last_page) button(c, "Келесі", () -> adminUsers(page+1, ownId));
+        });
+    }
+    private void roleDialog(Api.User user, int page, long ownId) {
+        String[] roles = {"user","admin"};
+        new AlertDialog.Builder(this).setTitle("Рөл: " + user.name).setItems(roles, (d, which) ->
+            new AlertDialog.Builder(this).setMessage("Рөлді " + roles[which] + " деп өзгертеміз бе?")
+                .setNegativeButton("Жоқ",null).setPositiveButton("Иә",(dialog,w) -> {
+                    JsonObject body = new JsonObject(); body.addProperty("role", roles[which]);
+                    request(repo.api.updateRole(user.id,body), result -> adminUsers(page,ownId));
+                }).show()).show();
+    }
+    private void exportReport(EditText date, Spinner currency, boolean pdf) {
+        String month;
+        try { month = YearMonth.from(LocalDate.parse(value(date))).toString(); }
+        catch (RuntimeException e) { toast("Күнді тексеріңіз."); return; }
+        String code = currency.getSelectedItem().toString();
+        if (pdf) request(repo.api.report(month,code), report -> {
+            pendingReport = report; saveDocument("application/pdf","FinPilot-"+month+"-"+code+".pdf",SAVE_PDF);
+        });
+        else request(repo.api.csvReport(month,code), body -> {
+            try (okhttp3.ResponseBody response = body) { pendingCsv = response.bytes(); }
+            catch (IOException e) { toast("CSV оқу қатесі."); return; }
+            saveDocument("text/csv","FinPilot-"+month+"-"+code+".csv",SAVE_CSV);
+        });
+    }
+    private void saveDocument(String mime, String name, int code) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE); i.setType(mime); i.putExtra(Intent.EXTRA_TITLE,name);
+        startActivityForResult(i, code);
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null || !session.active()) {
+            pendingCsv = null; pendingReport = null; return;
+        }
+        Uri uri = data.getData();
+        if (requestCode == OPEN_CSV) readCsv(uri);
+        else if (requestCode == SAVE_PDF || requestCode == SAVE_CSV) writeReport(uri,requestCode);
+    }
+    private void readCsv(Uri uri) {
+        int g = generation;
+        files.execute(() -> {
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException();
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192]; int n;
+                while ((n = in.read(buffer)) != -1) {
+                    if (bytes.size()+n > 800000) throw new IOException("Too large");
+                    bytes.write(buffer,0,n);
+                }
+                String text = new String(bytes.toByteArray(),StandardCharsets.UTF_8);
+                runOnUiThread(() -> { if (!isDestroyed() && g == generation && csvInput != null) csvInput.setText(text); });
+            } catch (IOException e) { runOnUiThread(() -> toast("Файлды оқу мүмкін болмады.")); }
+        });
+    }
+    private void writeReport(Uri uri, int code) {
+        Api.Statistics report = pendingReport; byte[] csv = pendingCsv;
+        pendingReport = null; pendingCsv = null;
+        files.execute(() -> {
+            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (out == null) throw new IOException();
+                if (code == SAVE_PDF && report != null) ReportPdf.write(out,report);
+                else if (code == SAVE_CSV && csv != null) out.write(csv);
+                else throw new IOException("Report unavailable");
+                runOnUiThread(() -> toast("Есеп сақталды."));
+            } catch (IOException | RuntimeException e) { runOnUiThread(() -> toast("Есепті сақтау мүмкін болмады.")); }
+        });
     }
 }

@@ -12,6 +12,15 @@ public interface Api {
     @POST("logout") Call<JsonObject> logout();
     @GET("accounts") Call<List<Account>> accounts();
     @POST("accounts") Call<Account> createAccount(@Body JsonObject body);
+    @PUT("accounts/{id}") Call<Account> updateAccount(@Path("id") long id, @Body JsonObject body);
+    @DELETE("accounts/{id}") Call<Void> deleteAccount(@Path("id") long id);
+    @POST("budgets/plan") Call<Plan> budgetPlan(@Body JsonObject body);
+    @GET("exchange-rates") Call<Rates> rates(@Query("base") String base);
+    @GET("reports/monthly") Call<Statistics> report(@Query("month") String month, @Query("currency") String currency);
+    @GET("reports/monthly.csv") Call<okhttp3.ResponseBody> csvReport(@Query("month") String month, @Query("currency") String currency);
+    @POST("transactions/import") Call<ImportResult> importCsv(@Body JsonObject body);
+    @GET("admin/users") Call<UserPage> users(@Query("page") int page, @Query("per_page") int size);
+    @PUT("admin/users/{id}/role") Call<JsonObject> updateRole(@Path("id") long id, @Body JsonObject body);
     @GET("categories") Call<List<Category>> categories();
     @POST("transactions") Call<Transaction> createTransaction(@Body JsonObject body);
     @GET("transactions") Call<Page> transactions(@Query("page") int page, @Query("per_page") int size,
@@ -30,7 +39,7 @@ public interface Api {
     @GET("budgets") Call<List<Budget>> budgets(@Query("month") String month);
     @POST("budgets") Call<Budget> createBudget(@Body JsonObject body);
 
-    class User { public long id; public String name, email; }
+    class User { public long id; public int role_id; public String name, email; }
     class Profile { public User user; public String role; }
     class Auth extends Profile { public String token; }
     class Account {
@@ -49,7 +58,11 @@ public interface Api {
         public String type, amount, description, transaction_date;
     }
     class Page { public List<Transaction> data; public int current_page, last_page; }
-    class Statistics { public String income, expense, balance, currency; public List<Share> categories; }
+    class Statistics { public String income, expense, balance, currency, date, period; public List<Share> categories; }
+    class Rates { public String base, updated_at, source; public java.util.Map<String, java.math.BigDecimal> rates; }
+    class Plan { public String strategy; public java.util.Map<String, String> allocation; }
+    class ImportResult { public int imported; }
+    class UserPage { public List<User> data; public int current_page, last_page; }
     class Share { public String name, amount; }
     class Budget {
         public long id;

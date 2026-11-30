@@ -14,6 +14,7 @@
         <Button android:id="@+id/dashboard_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Жаңарту"/>
         <Button android:id="@+id/dashboard_categories" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Санаттарды басқару"/>
         <Button android:id="@+id/dashboard_profile" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Профиль"/>
+        <Button android:id="@+id/dashboard_tools" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Қосымша мүмкіндіктер"/>
         <Button android:id="@+id/dashboard_logout" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Жүйеден шығу"/>
     </LinearLayout>
 </ScrollView>
