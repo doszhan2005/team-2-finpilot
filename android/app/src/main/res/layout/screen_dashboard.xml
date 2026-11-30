@@ -1,20 +1,20 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="FinPilot" android:textColor="#087F5B" android:textSize="28sp" android:textStyle="bold"/>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="#087F5B" android:padding="22dp" android:layout_marginTop="18dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/fp_balance" android:padding="24dp" android:layout_marginTop="18dp">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Шоттар балансы · KZT" android:textColor="#D1FAE5"/>
-            <TextView android:id="@id/dashboard_balance" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textSize="32sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
+            <TextView android:id="@id/dashboard_balance" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textSize="32sp" android:maxLines="1" android:textStyle="bold" android:textColor="#FFFFFF"/>
         </LinearLayout>
-        <TextView android:id="@+id/dashboard_stats" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:paddingTop="18dp"/>
-        <Button android:id="@id/add_income" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="+ Кіріс қосу" android:backgroundTint="#087F5B" android:textColor="#FFFFFF"/>
-        <Button android:id="@id/add_expense" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="− Шығыс қосу"/>
-        <Button android:id="@+id/add_account" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Шот қосу"/>
+        <TextView android:id="@+id/dashboard_stats" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:padding="16dp" android:background="@drawable/fp_card" android:layout_marginTop="12dp" android:layout_marginBottom="8dp"/>
+        <Button android:layout_marginTop="8dp" android:id="@id/add_income" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="+ Кіріс қосу" android:background="@drawable/fp_primary" android:textColor="#FFFFFF"/>
+        <Button android:layout_marginTop="8dp" android:id="@id/add_expense" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="− Шығыс қосу" android:background="@drawable/fp_expense" android:textColor="#A33131"/>
+        <Button android:layout_marginTop="8dp" android:id="@+id/add_account" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Шот қосу"/>
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Менің шоттарым" android:textStyle="bold" android:textSize="20sp" android:paddingTop="16dp"/>
-        <TextView android:id="@+id/dashboard_accounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp"/>
-        <Button android:id="@+id/dashboard_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Жаңарту"/>
-        <Button android:id="@+id/dashboard_categories" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Санаттарды басқару"/>
-        <Button android:id="@+id/dashboard_profile" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Профиль"/>
-        <Button android:id="@+id/dashboard_tools" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Қосымша мүмкіндіктер"/>
-        <Button android:id="@+id/dashboard_logout" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Жүйеден шығу"/>
+        <TextView android:id="@+id/dashboard_accounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:padding="16dp" android:background="@drawable/fp_card" android:layout_marginTop="8dp" android:layout_marginBottom="8dp"/>
+        <Button android:layout_marginTop="8dp" android:id="@+id/dashboard_refresh" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Жаңарту"/>
+        <Button android:layout_marginTop="8dp" android:id="@+id/dashboard_categories" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Санаттарды басқару"/>
+        <Button android:layout_marginTop="8dp" android:id="@+id/dashboard_profile" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Профиль"/>
+        <Button android:layout_marginTop="8dp" android:id="@+id/dashboard_tools" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Қосымша мүмкіндіктер"/>
+        <Button android:layout_marginTop="8dp" android:id="@+id/dashboard_logout" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Жүйеден шығу" android:background="@drawable/fp_expense" android:textColor="#A33131"/>
     </LinearLayout>
 </ScrollView>

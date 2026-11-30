@@ -92,17 +92,22 @@ public class MainActivity extends Activity {
         navigation.removeAllViews();
         navigation.setVisibility(session.active() ? View.VISIBLE : View.GONE);
         if (!session.active()) return;
-        navButton("Басты", R.id.nav_home, this::dashboard);
-        navButton("Тарих", R.id.nav_history, () -> history(1));
-        navButton("Бюджет", 0, this::budget);
-        navButton("Есеп", 0, this::statistics);
+        navButton("Басты", R.id.nav_home, "home", this::dashboard);
+        navButton("Тарих", R.id.nav_history, "history", () -> history(1));
+        navButton("Бюджет", 0, "budget", this::budget);
+        navButton("Есеп", 0, "statistics", this::statistics);
     }
-    private void navButton(String label, int id, Runnable action) {
+    private void navButton(String label, int id, String target, Runnable action) {
         Button b = new Button(this);
         if (id != 0) b.setId(id);
         b.setText(label); b.setTextSize(12); b.setAllCaps(false);
         b.setMinWidth(0); b.setMinimumWidth(0);
-        navigation.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        boolean active = target.equals(screen);
+        b.setBackgroundResource(active ? R.drawable.fp_primary : R.drawable.fp_button);
+        b.setTextColor(Color.parseColor(active ? "#FFFFFF" : "#155B46"));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        navigation.addView(b, lp);
         b.setOnClickListener(v -> { if (!busy) action.run(); });
     }
     private <T> void request(Call<T> call, FinanceRepository.Result<T> result) {
@@ -205,25 +210,37 @@ public class MainActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL); column.setPadding(dp(20), dp(18), dp(20), dp(20));
         scroll.addView(column); content.addView(scroll);
-        label(column, title, 26);
+        TextView heading = label(column, title, 26);
+        heading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        heading.setTextColor(Color.parseColor("#17372E"));
         return column;
     }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private TextView label(LinearLayout c, String text, int size) {
         TextView t = new TextView(this); t.setText(text); t.setTextSize(size);
+        t.setTextColor(Color.parseColor("#17372E"));
         t.setPadding(0, dp(8), 0, dp(8)); c.addView(t); return t;
     }
     private EditText field(LinearLayout c, String hint, int input) {
-        EditText e = new EditText(this); e.setHint(hint); e.setInputType(input); c.addView(e); return e;
+        EditText e = new EditText(this); e.setHint(hint); e.setInputType(input);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(6), 0, dp(6));
+        c.addView(e, lp); return e;
     }
     private Button button(LinearLayout c, String title, Runnable action) {
-        Button b = new Button(this); b.setText(title); b.setAllCaps(false); c.addView(b);
+        Button b = new Button(this); b.setText(title); b.setAllCaps(false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(5), 0, dp(5));
+        c.addView(b, lp);
+        if ("Сақтау".equals(title) || "Есептеу".equals(title) || "Бюджет орнату".equals(title)) {
+            b.setBackgroundResource(R.drawable.fp_primary); b.setTextColor(Color.WHITE);
+        }
         b.setOnClickListener(v -> { if (!busy) action.run(); }); return b;
     }
     private <T> Spinner select(LinearLayout c, List<T> items) {
         Spinner s = new Spinner(this);
         ArrayAdapter<T> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, items);
-        s.setAdapter(adapter); c.addView(s); return s;
+        s.setAdapter(adapter); s.setMinimumHeight(dp(48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(5), 0, dp(5));
+        c.addView(s, lp); return s;
     }
     private void accountForm() {
         LinearLayout c = page("account", "Жаңа шот");
@@ -312,6 +329,9 @@ public class MainActivity extends Activity {
             TextView row = label(c, (income ? "+" : "−") + t.amount + " " + currency + " · " + names.getOrDefault(t.category_id, "Санат") +
                 "\n" + t.transaction_date + " · " + (t.description == null ? "" : t.description), 16);
             row.setTextColor(Color.parseColor(income ? "#087F5B" : "#B91C1C"));
+            row.setBackgroundResource(R.drawable.fp_card);
+            row.setPadding(dp(16), dp(14), dp(16), dp(14));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.setMargins(0, dp(5), 0, dp(5)); row.setLayoutParams(lp);
             row.setOnClickListener(v -> { if (!busy) transactionActions(t); });
         }
         label(c, "Өңдеу үшін операцияны басыңыз. Бет " + result.current_page + " / " + result.last_page, 14);
