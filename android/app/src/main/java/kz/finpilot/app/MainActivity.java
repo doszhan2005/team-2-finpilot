@@ -19,6 +19,8 @@ import java.util.Map;
 import android.graphics.Color;
 
 public class MainActivity extends Activity {
+    // Only debug instrumentation can replace the URL with its isolated mock server.
+    static volatile String debugTestUrl;
     private final Session session = new Session();
     private FinanceRepository repo;
     private FrameLayout content;
@@ -52,7 +54,7 @@ public class MainActivity extends Activity {
             } else v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
         });
-        repo = new FinanceRepository(ApiClient.create(BuildConfig.API_URL, session));
+        repo = new FinanceRepository(ApiClient.create(BuildConfig.DEBUG && debugTestUrl != null ? debugTestUrl : BuildConfig.API_URL, session));
         repo.observe(observer);
         auth(false);
     }
@@ -106,6 +108,11 @@ public class MainActivity extends Activity {
             } else failure.error(status);
         });
     }
+    @Override public void onBackPressed() {
+        if (busy) return;
+        if (session.active() && !"home".equals(screen)) dashboard();
+        else super.onBackPressed();
+    }
     private void endSession() {
         session.clear(); filterType = filterFrom = filterTo = filterSearch = null;
         filterCategory = null; deletedId = 0; auth(false);
@@ -143,7 +150,7 @@ public class MainActivity extends Activity {
     }
     private void submitAuth(boolean register, EditText name, EditText email, EditText pass, EditText confirm, TextView error) {
         String password = pass.getText().toString();
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(value(email)).matches() || password.length() < 8 ||
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(value(email)).matches() || password.length() < 8 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72 ||
                 (register && (value(name).isEmpty() || !password.equals(confirm.getText().toString())))) {
             error.setText("Email, аты және құпиясөзді тексеріңіз (кемінде 8 таңба)."); return;
         }
@@ -220,7 +227,7 @@ public class MainActivity extends Activity {
     private void transaction(String type, Api.Transaction existing) {
         LinearLayout c = page("transaction", existing != null ? "Операцияны өңдеу" : ("income".equals(type) ? "Кіріс қосу" : "Шығыс қосу"));
         request(repo.api.accounts(), accounts -> {
-            if (accounts.isEmpty()) { label(c, "Алдымен шот қосыңыз.", 16); button(c, "Шот қосу", this::accountForm); return; }
+            if (accounts.isEmpty() && existing == null) { label(c, "Алдымен шот қосыңыз.", 16); button(c, "Шот қосу", this::accountForm); return; }
             request(repo.api.categories(), all -> {
                 List<Api.Category> categories = new ArrayList<>();
                 for (Api.Category cat : all) if (type.equals(cat.type)) categories.add(cat);
@@ -231,7 +238,12 @@ public class MainActivity extends Activity {
     }
     private void transactionFields(LinearLayout c, String type, List<Api.Account> accounts, List<Api.Category> categories, Api.Transaction existing) {
         label(c, "Шот және санат", 16);
-        Spinner account = select(c, accounts), category = select(c, categories);
+        List<Api.Account> options = new ArrayList<>(accounts);
+        if (existing != null && existing.account_id == null) {
+            Api.Account legacy = new Api.Account(); legacy.name = "Шотсыз"; legacy.currency = "KZT";
+            options.add(0, legacy);
+        }
+        Spinner account = select(c, options), category = select(c, categories);
         category.setId(R.id.transaction_category);
         EditText amount = field(c, "Сома", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         amount.setId(R.id.transaction_amount);
@@ -241,14 +253,17 @@ public class MainActivity extends Activity {
         description.setId(R.id.transaction_description);
         if (existing != null) {
             amount.setText(existing.amount); description.setText(existing.description);
-            for (int i = 0; i < accounts.size(); i++) if (existing.account_id != null && accounts.get(i).id == existing.account_id) account.setSelection(i);
+            for (int i = 0; i < options.size(); i++) if (existing.account_id != null && options.get(i).id == existing.account_id) account.setSelection(i);
             for (int i = 0; i < categories.size(); i++) if (categories.get(i).id == existing.category_id) category.setSelection(i);
         }
         button(c, "Сақтау", () -> {
             JsonObject data = new JsonObject();
             try { data.addProperty("amount", Money.positive(value(amount))); data.addProperty("transaction_date", LocalDate.parse(value(date)).toString()); }
             catch (RuntimeException e) { toast("Сома немесе күн қате."); return; }
-            data.addProperty("type", type); data.addProperty("account_id", ((Api.Account)account.getSelectedItem()).id);
+            data.addProperty("type", type);
+            long accountId = ((Api.Account)account.getSelectedItem()).id;
+            if (accountId == 0) data.add("account_id", com.google.gson.JsonNull.INSTANCE);
+            else data.addProperty("account_id", accountId);
             data.addProperty("category_id", ((Api.Category)category.getSelectedItem()).id);
             data.addProperty("description", value(description));
             request(existing == null ? repo.api.createTransaction(data) : repo.api.updateTransaction(existing.id, data), result -> { toast("Транзакция сақталды."); repo.publish(); });
@@ -399,13 +414,25 @@ public class MainActivity extends Activity {
         LinearLayout c = page("statistics", "Қаржылық статистика");
         Spinner period = select(c, Arrays.asList("monthly", "daily", "yearly"));
         Spinner currency = select(c, Arrays.asList("KZT", "USD", "EUR", "RUB"));
+        EditText date = field(c, "Есеп күні (ЖЖЖЖ-АА-КК)", InputType.TYPE_CLASS_TEXT);
+        date.setText(LocalDate.now().toString());
         LinearLayout result = new LinearLayout(this); result.setOrientation(LinearLayout.VERTICAL);
-        Runnable load = () -> request(repo.api.statistics(period.getSelectedItem().toString(), LocalDate.now().toString(), currency.getSelectedItem().toString()), s -> {
+        Runnable load = () -> {
+            String day;
+            try { day = LocalDate.parse(value(date)).toString(); } catch (RuntimeException e) { toast("Күнді тексеріңіз."); return; }
+            request(repo.api.statistics(period.getSelectedItem().toString(), day, currency.getSelectedItem().toString()), s -> {
             result.removeAllViews(); label(result, "Кіріс: " + s.income + " " + s.currency, 20);
             label(result, "Шығыс: " + s.expense + " " + s.currency, 20);
             label(result, "Таза кіріс: " + s.balance + " " + s.currency, 20);
-            if (s.categories != null) for (Api.Share share : s.categories) label(result, share.name + ": " + share.amount, 16);
-        });
+            if (s.categories != null) for (Api.Share share : s.categories) {
+                label(result, share.name + ": " + share.amount + " " + s.currency, 16);
+                ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                double total = Double.parseDouble(s.expense);
+                bar.setMax(100); bar.setProgress(total > 0 ? (int)Math.min(100, Math.round(Double.parseDouble(share.amount) / total * 100)) : 0);
+                result.addView(bar);
+            }
+            });
+        };
         button(c, "Есептеу", load); c.addView(result); load.run();
     }
 }
