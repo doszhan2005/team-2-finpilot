@@ -11,6 +11,21 @@ class JwtApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_missing_token_without_accept_header_returns_json_401(): void
+    {
+        $this->get('/api/v1/categories')
+            ->assertUnauthorized()
+            ->assertJsonPath('status', 401);
+    }
+
+    public function test_invalid_token_with_wildcard_accept_returns_json_401(): void
+    {
+        $this->withToken('invalid-token')
+            ->get('/api/v1/categories', ['Accept' => '*/*'])
+            ->assertUnauthorized()
+            ->assertJsonPath('status', 401);
+    }
+
     public function test_versioned_login_issues_a_revocable_signed_jwt(): void
     {
         $user = User::factory()->create(['password' => 'test-password-2026']);

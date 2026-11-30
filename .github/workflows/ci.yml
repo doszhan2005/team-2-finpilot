@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - 'feature/**'
+      - 'fix/**'
   pull_request:
     branches:
       - main
@@ -140,6 +141,17 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:8000/up
           curl --fail --silent --show-error http://127.0.0.1:8000/swagger.html > /dev/null
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Accept: application/json' http://127.0.0.1:8000/api/transactions)" = "401"
+
+      - name: Verify JWT over the actual Apache HTTP endpoint
+        run: |
+          api=http://127.0.0.1:8000/api/v1
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$api/categories")" = "401"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Authorization: Bearer invalid-token' "$api/categories")" = "401"
+          jwt=$(curl --fail --silent --show-error -H 'Content-Type: application/json' -H 'Accept: application/json' --data '{"name":"CI Smoke","email":"ci-smoke@example.com","password":"ci-smoke-only-password"}' "$api/register" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+          echo "::add-mask::$jwt"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $jwt" "$api/categories")" = "200"
+          curl --fail --silent --show-error -X POST -H "Authorization: Bearer $jwt" -H 'Accept: application/json' "$api/logout" > /dev/null
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $jwt" "$api/categories")" = "401"
 
       - name: Show container status on failure
         if: failure()

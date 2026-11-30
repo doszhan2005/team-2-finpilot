@@ -297,7 +297,14 @@
         dom_id: "#swagger-ui",
         deepLinking: true,
         requestInterceptor: function (request) {
-            request.headers["Accept"] = "application/json";
+            for (const name of Object.keys(request.headers)) {
+                if (name.toLowerCase() === "accept") {
+                    delete request.headers[name];
+                }
+            }
+            request.headers["accept"] = request.url.includes("/reports/monthly.csv")
+                ? "text/csv"
+                : "application/json";
             return request;
         }
     });
