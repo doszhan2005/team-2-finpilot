@@ -8,7 +8,7 @@
 - Retrofit
 - REST API
 - JSON
-- Laravel Sanctum
+- JWT Bearer
 
 ## 2. Мобильді қосымшаның экрандары
 
@@ -27,21 +27,21 @@
 
 | HTTP әдісі | API маршруты | Қызметі |
 |---|---|---|
-| POST | /api/register | Тіркелу |
-| POST | /api/login | Жүйеге кіру |
-| POST | /api/logout | Жүйеден шығу |
-| GET | /api/categories | Санаттарды алу |
-| GET | /api/transactions | Транзакциялар тізімі |
-| POST | /api/transactions | Транзакция қосу |
-| GET | /api/transactions/{id} | Транзакцияны оқу |
-| PUT | /api/transactions/{id} | Транзакцияны өзгерту |
-| DELETE | /api/transactions/{id} | Транзакцияны жою |
+| POST | /api/v1/register | Тіркелу |
+| POST | /api/v1/login | Жүйеге кіру |
+| POST | /api/v1/logout | Жүйеден шығу |
+| GET | /api/v1/categories | Санаттарды алу |
+| GET | /api/v1/transactions | Транзакциялар тізімі |
+| POST | /api/v1/transactions | Транзакция қосу |
+| GET | /api/v1/transactions/{id} | Транзакцияны оқу |
+| PUT | /api/v1/transactions/{id} | Транзакцияны өзгерту |
+| DELETE | /api/v1/transactions/{id} | Транзакцияны жою |
 
 ## 4. Жүйенің байланысу құрылымы
 
 Android Java → Retrofit → Laravel REST API → MySQL
 
-Пайдаланушы жүйеге кірген кезде Laravel Sanctum токені алынады. Кейін қорғалған API сұраныстарына Bearer токені қосылады.
+Пайдаланушы жүйеге кірген кезде 1 сағаттық JWT токені алынады. Кейін қорғалған API сұраныстарына Bearer токені қосылады.
 
 ## 5. Интерфейс дизайны
 
@@ -115,4 +115,4 @@ Android Java → Retrofit → Laravel REST API → MySQL
 
 ## 7. Қазіргі жағдай
 
-Backend жүйесінде тіркелу, авторизация және транзакциялардың CRUD операциялары жүзеге асырылған. Мобильді интерфейсті жасау және Retrofit арқылы байланыстыру келесі кезеңде орындалады.
+Android Java + XML клиентінің бастапқы коды `android/` ішінде. Retrofit `/api/v1/` арқылы HTTPS сұраныстарын орындайды. Экрандар, CRUD, бюджет, статистика, профиль, есептер және Observer жаңарту механизмі іске асырылды. Құрастыру мен тест нәтижелерін Android CI арқылы тексеру қажет; нақты құрылғыда қабылдау сынағы бөлек жүргізіледі.
