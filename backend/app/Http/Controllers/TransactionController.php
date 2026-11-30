@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Transaction;
 use App\Repositories\TransactionRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TransactionController extends Controller
@@ -16,9 +18,29 @@ class TransactionController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json(
-            $this->repository->all($request->user()->id)
-        );
+        if (! $request->is('api/v1/*') && ! $request->has('page')) {
+            return response()->json($this->repository->all($request->user()->id));
+        }
+
+        $data = $request->validate([
+            'per_page' => 'sometimes|integer|min:1|max:100',
+            'page' => 'sometimes|integer|min:1',
+            'type' => 'sometimes|in:income,expense',
+            'from' => 'sometimes|date_format:Y-m-d',
+            'to' => 'sometimes|date_format:Y-m-d',
+            'search' => 'sometimes|string|max:100',
+        ]);
+        $query = Transaction::where('user_id', $request->user()->id);
+        foreach (['type' => ['type', '='], 'from' => ['transaction_date', '>='], 'to' => ['transaction_date', '<=']] as $key => [$column, $operator]) {
+            if (isset($data[$key])) {
+                $query->where($column, $operator, $data[$key]);
+            }
+        }
+        if (isset($data['search'])) {
+            $query->where('description', 'like', '%'.$data['search'].'%');
+        }
+
+        return response()->json($query->latest('id')->paginate($data['per_page'] ?? 20));
     }
 
     public function store(Request $request): JsonResponse
@@ -78,6 +100,7 @@ class TransactionController extends Controller
     {
         $data = $request->validate([
             'category_id' => 'required|integer',
+            'account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')->where('user_id', $request->user()->id)],
             'type' => 'required|in:income,expense',
             'amount' => 'required|numeric|min:0.01|max:9999999999.99|decimal:0,2',
             'description' => 'nullable|string|max:1000',
