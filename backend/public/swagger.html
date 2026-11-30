@@ -114,7 +114,8 @@
             securitySchemes: {
                 bearerAuth: {
                     type: "http",
-                    scheme: "bearer"
+                    scheme: "bearer",
+                    bearerFormat: "JWT"
                 }
             }
         },
@@ -237,6 +238,59 @@
             }
         }
     };
+
+
+    const objectSchema = (properties, required = []) => ({type: "object", properties, required});
+    const str = {type: "string"};
+    const num = {type: "number"};
+    const int = {type: "integer"};
+    const currency = {type: "string", enum: ["KZT", "USD", "EUR", "RUB"]};
+    const operation = (summary, code = "200", schema, parameters = []) => ({
+        summary, security: secured, parameters, responses: responses(code),
+        ...(schema ? {requestBody: {required: true, content: {"application/json": {schema}}}} : {})
+    });
+    const query = (name, schema) => ({name, in: "query", schema});
+    const category = objectSchema({name: str, type: {type: "string", enum: ["income", "expense"]}}, ["name", "type"]);
+    spec.info.version = "1.0";
+    spec.servers = [{url: "/api/v1"}];
+    spec.info.description = "FinPilot v1 uses revocable signed JWT bearer tokens (1 hour). Legacy Sanctum tokens remain accepted.";
+    transactionSchema.properties.account_id = {type: "integer", nullable: true};
+    spec.paths["/transactions"].get.parameters = [query("page", int), query("per_page", int), query("type", str), query("from", str), query("to", str), query("search", str), query("category_id", int), query("account_id", int)];
+    spec.paths["/categories"].post = operation("Create category", "201", category);
+    spec.paths["/categories/{id}"] = {parameters: [idParameter], put: operation("Rename category", "200", objectSchema({name: str}, ["name"])), delete: operation("Delete unused category", "204")};
+    spec.paths["/accounts"] = {
+        get: operation("List accounts with balances"),
+        post: operation("Create account", "201", objectSchema({name: str, type: {type: "string", enum: ["cash", "card", "deposit"]}, currency, opening_balance: num}, ["name", "type", "currency"]))
+    };
+    spec.paths["/accounts/{id}"] = {parameters: [idParameter], put: operation("Rename account", "200", objectSchema({name: str}, ["name"])), delete: operation("Delete unused account", "204")};
+    spec.paths["/budgets"] = {
+        get: operation("List budgets and warning status", "200", undefined, [query("month", str)]),
+        post: operation("Create or update budget", "201", objectSchema({month: str, amount: num, category_id: int, category_ids: {type: "array", items: int}, currency}, ["month", "amount"]))
+    };
+    spec.paths["/budgets"].post.responses["200"] = {description: "Updated"};
+    spec.paths["/budgets/{id}/restore"] = {parameters: [idParameter], post: operation("Restore previous budget")};
+    spec.paths["/budgets/plan"] = {post: operation("Budget allocation strategy", "200", objectSchema({income: num, strategy: {type: "string", enum: ["50-30-20", "equal"]}}, ["income", "strategy"]))};
+    spec.paths["/statistics"] = {get: operation("Financial statistics", "200", undefined, [query("period", str), query("date", str), query("currency", currency)])};
+    spec.paths["/transactions/{id}/restore"] = {parameters: [idParameter], post: operation("Restore deleted transaction within 10 minutes", "201")};
+    spec.paths["/transactions/import"] = {post: operation("Import CSV", "201", objectSchema({format: {type: "string", enum: ["standard", "signed"]}, csv: str, account_id: int}, ["format", "csv"]))};
+    spec.paths["/tags"] = {get: operation("List tags"), post: operation("Create tag", "201", objectSchema({name: str}, ["name"]))};
+    spec.paths["/transactions/{id}/tags"] = {parameters: [idParameter], put: operation("Replace transaction tags", "200", objectSchema({tag_ids: {type: "array", items: int}}, ["tag_ids"]))};
+    spec.paths["/exchange-rates"] = {get: operation("Exchange rates", "200", undefined, [query("base", currency)])};
+    spec.paths["/profile"] = {get: operation("Own profile"), put: operation("Update own profile", "200", objectSchema({name: str, email: {type: "string", format: "email"}, current_password: {type: "string", format: "password"}}))};
+    spec.paths["/admin/users/{id}/role"] = {parameters: [idParameter], put: operation("Change another user's role (Admin)", "200", objectSchema({role: {type: "string", enum: ["admin", "user"]}}, ["role"]))};
+    spec.paths["/admin/users"].get.parameters = [query("page", int), query("per_page", int)];
+    spec.paths["/reports/monthly"] = {get: operation("Monthly report data", "200", undefined, [query("month", str), query("currency", currency)])};
+    spec.paths["/reports/monthly.csv"] = {get: operation("Download monthly CSV report", "200", undefined, [query("month", str), query("currency", currency)])};
+    spec.paths["/reports/monthly.csv"].get.responses["200"] = {description: "UTF-8 CSV download", content: {"text/csv": {schema: {type: "string", format: "binary"}}}};
+    for (const path of Object.values(spec.paths)) {
+        for (const method of ["get", "post", "put", "delete"]) {
+            if (path[method]) {
+                path[method].responses["400"] = {description: "Malformed JSON"};
+                path[method].responses["409"] = {description: "Conflict"};
+                path[method].responses["503"] = {description: "Service unavailable"};
+            }
+        }
+    }
 
     SwaggerUIBundle({
         spec: spec,

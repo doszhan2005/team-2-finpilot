@@ -65,12 +65,10 @@ jobs:
         run: php artisan config:clear
 
       - name: Run Linter
-        run: vendor/bin/pint --test
+        run: vendor/bin/pint --test -v
 
-      - name: Unit tests and service coverage
-        run: |
-          mkdir -p build
-          vendor/bin/phpunit --testsuite=Unit --coverage-text --coverage-clover build/coverage.xml --coverage-html build/coverage-html
+      - name: Unit tests
+        run: vendor/bin/phpunit --testsuite=Unit
 
       - name: Integration tests against MySQL
         env:
@@ -81,6 +79,18 @@ jobs:
           DB_USERNAME: finpilot_test
           DB_PASSWORD: ci_only_password
         run: vendor/bin/phpunit --testsuite=Feature
+
+      - name: Collect service and domain coverage
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: finpilot_test
+          DB_USERNAME: finpilot_test
+          DB_PASSWORD: ci_only_password
+        run: |
+          mkdir -p build
+          vendor/bin/phpunit --coverage-text --coverage-clover build/coverage.xml --coverage-html build/coverage-html
 
       - name: Enforce service coverage minimum (60%)
         run: |

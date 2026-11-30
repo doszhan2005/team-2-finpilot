@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Auth\JwtSession;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function __construct(private JwtSession $jwt) {}
+
     public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -46,7 +49,7 @@ class AuthController extends Controller
             'message' => 'Registration successful',
             'user' => $user,
             'role' => $user->roleName(),
-            'token' => $user->createToken('finpilot')->plainTextToken,
+            'token' => $this->token($request, $user),
         ], 201);
     }
 
@@ -60,17 +63,22 @@ class AuthController extends Controller
         $user = User::where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return response()->json([
-                'message' => 'Invalid email or password',
-            ], 401);
+            abort(401, 'Invalid email or password.');
         }
 
         return response()->json([
             'message' => 'Login successful',
             'user' => $user,
             'role' => $user->roleName(),
-            'token' => $user->createToken('finpilot')->plainTextToken,
+            'token' => $this->token($request, $user),
         ]);
+    }
+
+    private function token(Request $request, User $user): string
+    {
+        return $request->is('api/v1/*')
+            ? $this->jwt->issue($user)
+            : $user->createToken('finpilot')->plainTextToken;
     }
 
     public function logout(Request $request): JsonResponse
@@ -86,8 +94,13 @@ class AuthController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        return response()->json(
-            User::select('id', 'name', 'email', 'role_id')->get()
-        );
+        $query = User::select('id', 'name', 'email', 'role_id')->orderBy('id');
+        if ($request->is('api/v1/*')) {
+            $data = $request->validate(['per_page' => 'sometimes|integer|min:1|max:100']);
+
+            return response()->json($query->paginate($data['per_page'] ?? 20));
+        }
+
+        return response()->json($query->get());
     }
 }
