@@ -114,7 +114,8 @@
             securitySchemes: {
                 bearerAuth: {
                     type: "http",
-                    scheme: "bearer"
+                    scheme: "bearer",
+                    bearerFormat: "JWT"
                 }
             }
         },
@@ -252,7 +253,7 @@
     const category = objectSchema({name: str, type: {type: "string", enum: ["income", "expense"]}}, ["name", "type"]);
     spec.info.version = "1.0";
     spec.servers = [{url: "/api/v1"}];
-    spec.info.description = "FinPilot versioned REST API. Sanctum opaque bearer tokens.";
+    spec.info.description = "FinPilot v1 uses revocable signed JWT bearer tokens (1 hour). Legacy Sanctum tokens remain accepted.";
     transactionSchema.properties.account_id = {type: "integer", nullable: true};
     spec.paths["/transactions"].get.parameters = [query("page", int), query("per_page", int), query("type", str), query("from", str), query("to", str), query("search", str)];
     spec.paths["/categories"].post = operation("Create category", "201", category);

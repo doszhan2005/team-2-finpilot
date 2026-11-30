@@ -2,7 +2,7 @@
 
 Base URL: `/api/v1/`. Legacy `/api/` routes remain available for older clients.
 Use HTTPS, Accept: application/json and Authorization: Bearer <token> for protected routes.
-Tokens are Laravel Sanctum opaque personal access tokens, not JWT or OAuth2.
+Versioned register/login returns HS256 JWT access tokens (1-hour lifetime), signed using a key derived from APP_KEY and stored only as SHA-256 hashes for revocation. Logout revokes the current token. Legacy /api/register and /api/login still return opaque Sanctum tokens; protected endpoints accept both. Do not log or share tokens. This is JWT authentication, not OAuth2.
 
 | Method | Route | Request / purpose |
 |---|---|---|

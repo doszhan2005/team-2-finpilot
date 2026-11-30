@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Auth\JwtSession;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function __construct(private JwtSession $jwt) {}
+
     public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -46,7 +49,7 @@ class AuthController extends Controller
             'message' => 'Registration successful',
             'user' => $user,
             'role' => $user->roleName(),
-            'token' => $user->createToken('finpilot')->plainTextToken,
+            'token' => $this->token($request, $user),
         ], 201);
     }
 
@@ -69,8 +72,15 @@ class AuthController extends Controller
             'message' => 'Login successful',
             'user' => $user,
             'role' => $user->roleName(),
-            'token' => $user->createToken('finpilot')->plainTextToken,
+            'token' => $this->token($request, $user),
         ]);
+    }
+
+    private function token(Request $request, User $user): string
+    {
+        return $request->is('api/v1/*')
+            ? $this->jwt->issue($user)
+            : $user->createToken('finpilot')->plainTextToken;
     }
 
     public function logout(Request $request): JsonResponse

@@ -10,6 +10,7 @@ use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Middleware\VerifyJwtSession;
 use Illuminate\Support\Facades\Route;
 
 $routes = function (): void {
@@ -18,7 +19,7 @@ $routes = function (): void {
         Route::post('/login', [AuthController::class, 'login']);
     });
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', VerifyJwtSession::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/categories', [TransactionController::class, 'categories']);
         Route::post('/categories', [CategoryManagementController::class, 'store']);
