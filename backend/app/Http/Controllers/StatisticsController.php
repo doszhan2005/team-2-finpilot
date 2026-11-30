@@ -18,7 +18,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StatisticsController extends Controller
 {
-    public function __construct(private TransactionQuery $query, private StatisticsCalculator $calculator) {}
+    public function __construct(
+        private TransactionQuery $query,
+        private StatisticsCalculator $calculator,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -27,26 +30,35 @@ class StatisticsController extends Controller
             'date' => 'sometimes|date_format:Y-m-d',
             'currency' => 'sometimes|in:KZT,USD,EUR,RUB',
         ]);
+
         return response()->json($this->report($request->user()->id, $data['period'] ?? 'monthly', $data['date'] ?? now()->toDateString(), $data['currency'] ?? 'KZT'));
     }
 
-    /** Return data for a monthly report; the mobile client can render its PDF. */
+    /**
+     * Return data for a monthly report; the mobile client can render its PDF.
+     */
     public function monthly(Request $request): JsonResponse
     {
         return response()->json($this->monthlyReport($request));
     }
 
-    /** Download an Excel-compatible UTF-8 CSV report. */
+    /**
+     * Download an Excel-compatible UTF-8 CSV report.
+     */
     public function export(Request $request, MonthlyReportCsv $csv): StreamedResponse
     {
         $report = $this->monthlyReport($request);
         $filename = 'finpilot-'.substr($report['date'], 0, 7).'-'.$report['currency'].'.csv';
 
-        return response()->streamDownload(function () use ($report, $csv): void {
-            $stream = fopen('php://output', 'w');
-            $csv->write($stream, $report);
-            fclose($stream);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response()->streamDownload(
+            function () use ($report, $csv): void {
+                $stream = fopen('php://output', 'w');
+                $csv->write($stream, $report);
+                fclose($stream);
+            },
+            $filename,
+            ['Content-Type' => 'text/csv; charset=UTF-8'],
+        );
     }
 
     private function monthlyReport(Request $request): array
