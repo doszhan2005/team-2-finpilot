@@ -23,10 +23,17 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Compile and test
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
+      - name: Package Android Studio project
+        run: git archive --format=zip --prefix=FinPilot/ HEAD:android > ../FinPilot.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinPilot-Android-Studio
+          path: FinPilot.zip
       - name: Upload debug APK and unit results
         uses: actions/upload-artifact@v4
         with:
@@ -44,6 +51,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Enable KVM
