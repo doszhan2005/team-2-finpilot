@@ -15,6 +15,7 @@ Tokens are Laravel Sanctum opaque personal access tokens, not JWT or OAuth2.
 | GET | /transactions | v1: paginated data; page, per_page (1–100), type, from, to, search |
 | POST | /transactions | category_id, optional account_id, type, amount, transaction_date, description |
 | GET / PUT / DELETE | /transactions/{id} | Owned transaction |
+| POST | /transactions/{id}/restore | Undo deletion within 10 minutes, returns a new transaction ID; one use |
 | POST | /transactions/import | format, csv (UTF-8 text), optional account_id; max 500 rows |
 | GET / POST | /accounts | List balances / name, type (cash/card/deposit), currency, opening_balance |
 | PUT / DELETE | /accounts/{id} | Rename / delete unused account |
@@ -52,3 +53,5 @@ Repository: TransactionRepository. Adapter: StandardCsvAdapter, SignedCsvAdapter
 Strategy: DailyStatistics, MonthlyStatistics, YearlyStatistics, FiftyThirtyTwenty, EqualEnvelopes.
 Builder: FinancialReportBuilder. Memento: BudgetMemento (previous amount).
 Swagger UI: /swagger.html. Exchange rate data: https://www.exchangerate-api.com (not financial trading quotes).
+
+Local seed: `php artisan db:seed` creates a demo user, default categories and cash account only in local/testing environments. Never use local demo credentials in production.

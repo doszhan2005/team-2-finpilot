@@ -270,6 +270,7 @@
     spec.paths["/budgets/{id}/restore"] = {parameters: [idParameter], post: operation("Restore previous budget")};
     spec.paths["/budgets/plan"] = {post: operation("Budget allocation strategy", "200", objectSchema({income: num, strategy: {type: "string", enum: ["50-30-20", "equal"]}}, ["income", "strategy"]))};
     spec.paths["/statistics"] = {get: operation("Financial statistics", "200", undefined, [query("period", str), query("date", str), query("currency", currency)])};
+    spec.paths["/transactions/{id}/restore"] = {parameters: [idParameter], post: operation("Restore deleted transaction within 10 minutes", "201")};
     spec.paths["/transactions/import"] = {post: operation("Import CSV", "201", objectSchema({format: {type: "string", enum: ["standard", "signed"]}, csv: str, account_id: int}, ["format", "csv"]))};
     spec.paths["/tags"] = {get: operation("List tags"), post: operation("Create tag", "201", objectSchema({name: str}, ["name"]))};
     spec.paths["/transactions/{id}/tags"] = {parameters: [idParameter], put: operation("Replace transaction tags", "200", objectSchema({tag_ids: {type: "array", items: int}}, ["tag_ids"]))};

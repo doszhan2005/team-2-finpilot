@@ -14,6 +14,7 @@ class FinanceModulesTest extends TestCase
 
     private function loginUser(): User
     {
+        app('auth')->forgetGuards();
         $user = User::factory()->create();
         $this->withToken($user->createToken('test')->plainTextToken);
 
@@ -128,6 +129,25 @@ class FinanceModulesTest extends TestCase
         $this->assertDatabaseHas('transaction_tag', ['transaction_id' => $id, 'tag_id' => $tag]);
         $this->loginUser();
         $this->putJson('/api/v1/transactions/'.$id.'/tags', ['tag_ids' => []])->assertNotFound();
+    }
+
+    public function test_transaction_undo_is_single_use_and_owner_only(): void
+    {
+        $user = $this->loginUser();
+        $category = $this->expense($user);
+        $id = $this->postJson('/api/v1/transactions', [
+            'category_id' => $category->id, 'type' => 'expense', 'amount' => '25.50',
+            'transaction_date' => '2026-11-30',
+        ])->assertCreated()->json('id');
+        $this->deleteJson('/api/v1/transactions/'.$id)->assertNoContent();
+        $this->assertDatabaseMissing('transactions', ['id' => $id]);
+        $this->loginUser();
+        $this->postJson('/api/v1/transactions/'.$id.'/restore')->assertNotFound();
+        app('auth')->forgetGuards();
+        $this->withToken($user->createToken('restore')->plainTextToken);
+        $this->postJson('/api/v1/transactions/'.$id.'/restore')->assertCreated()->assertJsonPath('amount', '25.50');
+        $this->postJson('/api/v1/transactions/'.$id.'/restore')->assertNotFound();
+        $this->assertDatabaseCount('transactions', 1);
     }
 
     public function test_budget_strategies_preserve_total(): void

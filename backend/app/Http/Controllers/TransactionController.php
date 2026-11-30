@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Finance\TransactionUndo;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Repositories\TransactionRepository;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 class TransactionController extends Controller
 {
     public function __construct(
-        private TransactionRepository $repository
+        private TransactionRepository $repository,
+        private TransactionUndo $undo
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -81,12 +83,14 @@ class TransactionController extends Controller
 
     public function destroy(Request $request, int $id): JsonResponse
     {
-        $this->repository->delete(
-            $request->user()->id,
-            $id
-        );
+        $this->undo->delete($request->user()->id, $id);
 
         return response()->json(null, 204);
+    }
+
+    public function restore(Request $request, int $id): JsonResponse
+    {
+        return response()->json($this->undo->restore($request->user()->id, $id), 201);
     }
 
     public function categories(Request $request): JsonResponse

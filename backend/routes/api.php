@@ -29,6 +29,7 @@ $routes = function (): void {
         Route::get('/transactions/{id}', [TransactionController::class, 'show'])->whereNumber('id');
         Route::put('/transactions/{id}', [TransactionController::class, 'update'])->whereNumber('id');
         Route::delete('/transactions/{id}', [TransactionController::class, 'destroy'])->whereNumber('id');
+        Route::post('/transactions/{id}/restore', [TransactionController::class, 'restore'])->whereNumber('id');
         Route::post('/transactions/import', CsvImportController::class)->middleware('throttle:10,1');
         Route::get('/accounts', [AccountController::class, 'index']);
         Route::post('/accounts', [AccountController::class, 'store']);
