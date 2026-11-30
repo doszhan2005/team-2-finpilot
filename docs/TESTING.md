@@ -28,6 +28,22 @@
 
 ## 3. Расталған нәтиже
 
+### Соңғы біріктірілген main нұсқасы — 01.12.2026
+
+Commit `86a85f8` (PR #34), [Backend CI №46498040620](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46498040620):
+
+| Көрсеткіш | Нәтиже |
+|---|---|
+| Unit | 45/45, 67 assertions |
+| Feature (MySQL) | 44/44, 217 assertions |
+| Барлығы | 89 tests, 284 assertions |
+| Service/domain coverage | 99,44% (179/180), минимум 60% |
+| Pint, Docker startup, health, нақты Apache HTTP JWT smoke | PASS |
+
+[Android CI №46498041131](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46498041131): Android build, JVM tests, lint, debug/release build және екі оқшауланған emulator UI сынағы сәтті аяқталды. Debug APK artifact — `finpilot-debug`; release build қолтаңбаланған тарату APK-сы дегенді білдірмейді.
+
+### Алдыңғы Backend PR #32 нәтижесі
+
 [CI run №46388835505](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46388835505), commit `004bb8f` (Backend PR #32):
 
 | Көрсеткіш | Нәтиже |
@@ -108,13 +124,66 @@ docker compose --env-file .env.production -f compose.production.yaml ps
 
 Caddy доменге HTTPS сертификатын автоматты алуға арналған; Laravel `APP_DEBUG=false`, JSON stderr логтары және ішкі MySQL желісі қолданылады. Деплойдың нақты нәтижесі VPS, DNS және HTTPS тексерілгеннен кейін ғана расталады.
 
-## 6. E2E / UI қабылдау сценарийлері
+## 6. Android автоматтандырылған тесттері
 
-Android қосымшасы дайын болғаннан кейін автоматтандыру керек:
+[FinanceUiTest.java](../android/app/src/androidTest/java/kz/finpilot/app/FinanceUiTest.java) — AndroidJUnit4, Espresso және MockWebServer:
 
-| Сценарий | Қадамдар | Күтілетін нәтиже |
+| ID | Сценарий | Нәтиже |
 |---|---|---|
-| E2E-01 | Тіркелу → кіру → кіріс қосу → тарихты ашу | Сома API мен MySQL-да сақталып, мобильді экранда көрінеді |
-| E2E-02 | Кіру → шығыс қосу → өзгерту → жою және болдырмау | Экран мен сервер деректері сәйкес, операцияның нәтижесі сақталады |
+| UI-01 | Кіру → 1 000 KZT кіріс → баланс 50 000-нан 51 000 KZT-ге жаңарады → logout | PASS |
+| UI-02 | Қате пароль → ескерту → тіркелу → Dashboard | PASS |
 
-Бұл екі сценарий әзірге қабылдау жоспары; автоматтандырылған UI тест ретінде есептелмейді. APK және нақты құрылғыдағы интеграциялық демо Android коды мен қашықтағы сервер дайын болғанда тексеріледі.
+Бұл тесттер нақты Android интерфейсін оқшауланған mock API арқылы тексереді; production MySQL-ды пайдаланбайды. Нақты HTTPS сервермен қолмен орындалған қабылдау сынақтары бөлек көрсетіледі.
+
+Android жобасын жергілікті тексеру (JDK 17, Android SDK 35 және эмулятор қажет):
+
+```powershell
+cd android
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug
+.\gradlew.bat connectedDebugAndroidTest
+```
+
+## 7. QA қабылдау есебі — 01.12.2026
+
+Жауапты рөл: QA & DevOps Engineer. Тексеру нысаны: FinPilot Java Android клиенті, Laravel REST API v1, MySQL. Тест ортасы: Android Studio эмуляторы, нақты Android телефон, Northflank HTTPS сервері. Дәлелдер: жоғарыдағы CI нәтижелері, PR #34 және команда мүшесінің қолмен сынау нәтижелері. Құрылғының моделі мен ОС нұсқасы нақты телефон үшін тіркелмеген.
+
+| ID | Қабылдау сынағы | Нәтиже / дәлел |
+|---|---|---|
+| QA-01 | Debug APK орнату және қосымшаны ашу | PASS — эмулятор және нақты телефон |
+| QA-02 | Тіркелу, басты бетті ашу | PASS — нақты телефонда пайдаланушы растады; UI-02 де PASS |
+| QA-03 | Кіру, серверден дерек алу | PASS — эмулятор, телефон |
+| QA-04 | Кіріс және шығыс қосу | PASS — эмулятор, нақты API |
+| QA-05 | Тарих, өзгерту, жою, жоюды болдырмау | PASS — эмулятор |
+| QA-06 | Бюджет және статистика | PASS — бюджет экраны және статистика тексерілді; соңғы бюджет сомасының жеке скриншоты алынбаған |
+| QA-07 | Dashboard есептеуі | PASS — баланс 200 000 KZT, айлық кіріс 170 000 KZT, шығыс 20 000 KZT (тест деректері) |
+| QA-08 | Интернетті өшіру, тарихты ашу | PASS — нақты телефонда «Интернет байланысын тексер» ескертуі көрсетілді |
+| QA-09 | Интернетті қосу, тарихты қайта ашу | PASS — нақты телефонда деректер қайта көрсетілді |
+| QA-10 | PDF/CSV экспорт | PARTIAL — файл сақтау расталды, экспорт мазмұны бөлек тексерілмеді |
+| QA-11 | Қате пароль | PASS — mock API UI-02 |
+| QA-12 | Авторизациясыз сұраныс, JWT | PASS — Backend CI, нақты Apache HTTP smoke |
+
+Телефондағы QA-02, QA-08 және QA-09 — пайдаланушының тікелей растауы; автоматтандырылған CI нәтижесі ретінде есептелмейді.
+
+## 8. Ақаулар және қайта тексеру
+
+| Ақау | Түзету / нәтиже |
+|---|---|
+| Авторизациясыз API сұранысы 500 қайтарды | [PR #33](https://github.com/doszhan2005/team-2-finpilot/pull/33): API guest redirect түзетілді; нақты HTTP JWT сынағы қайта өтті |
+| Android SDK / lint үйлесімділік мәселелері | [PR #34](https://github.com/doszhan2005/team-2-finpilot/pull/34): Android CI екі job сәтті аяқталды |
+
+Қабылдау кезінде жаңа ақау расталмады. Анықталған бұрынғы ақаулар тиісті PR-ларда құжатталған. Жаңа ақау табылса, GitHub Issues-та орта, қайталау қадамдары, күтілетін және нақты нәтиже жазылады.
+
+## 9. DevOps және демонстрация
+
+- [GitHub Actions Backend](../.github/workflows/ci.yml) және [Android CI](../.github/workflows/android.yml) — автоматтандырылған build, тесттер, lint және артефактілер.
+- Demo API: https://p01--finpilot-backend--kttmpnmwx4bn.code.run/api/v1/
+- Health: https://p01--finpilot-backend--kttmpnmwx4bn.code.run/up
+- Swagger: https://p01--finpilot-backend--kttmpnmwx4bn.code.run/swagger.html
+- [Debug APK артефакті](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46498041131/artifacts/15415467036) — GitHub аккаунты қажет.
+- Қауіпсіздік: сервер құпиялары репозиторийге енгізілмейді; бұрын ашылып қалған құпияларды жаңарту қажет.
+
+## 10. Қорытынды және шектеулер
+
+Issue #16 бойынша негізгі Android қабылдау сынақтары және желі қалпына келу сынағы өтті. QA есебі команда review-ына ұсынылады. PDF/CSV мазмұнын қосымша тексеру, offline write synchronization, production құпияларын жаңарту және қолтаңбаланған release APK — қалған жұмыстар. Coverage тек backend service/domain қабатына қатысты. Нәтиже бүкіл өнімнің production-ға толық дайын екендігін білдірмейді.
+
+[Issue #16](https://github.com/doszhan2005/team-2-finpilot/issues/16). Есеп AI көмегімен нақты CI журналдары мен команда мүшесінің қолмен сынау нәтижелері негізінде дайындалды.
