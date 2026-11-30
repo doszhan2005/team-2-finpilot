@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\BudgetPlanController;
 use App\Http\Controllers\CategoryManagementController;
 use App\Http\Controllers\CsvImportController;
 use App\Http\Controllers\ExchangeRateController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TransactionController;
@@ -21,6 +23,8 @@ $routes = function (): void {
 
     Route::middleware(['auth:sanctum', VerifyJwtSession::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::put('/profile', [ProfileController::class, 'update']);
         Route::get('/categories', [TransactionController::class, 'categories']);
         Route::post('/categories', [CategoryManagementController::class, 'store']);
         Route::put('/categories/{id}', [CategoryManagementController::class, 'update'])->whereNumber('id');
@@ -46,6 +50,7 @@ $routes = function (): void {
         Route::put('/transactions/{id}/tags', [TagController::class, 'sync'])->whereNumber('id');
         Route::get('/exchange-rates', ExchangeRateController::class)->middleware('throttle:30,1');
         Route::get('/admin/users', [AuthController::class, 'users']);
+        Route::put('/admin/users/{id}/role', [AdminController::class, 'updateRole'])->whereNumber('id');
     });
 };
 

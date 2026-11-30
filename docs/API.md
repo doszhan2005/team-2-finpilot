@@ -9,27 +9,31 @@ Versioned register/login returns HS256 JWT access tokens (1-hour lifetime), sign
 | POST | /register | name, email, password |
 | POST | /login | email, password |
 | POST | /logout | Revoke current token |
+| GET / PUT | /profile | Own profile / name, email, current_password (required for email change) |
 | GET | /categories | Owned categories |
 | POST | /categories | name, type |
 | PUT / DELETE | /categories/{id} | Rename (name) / delete unused category |
-| GET | /transactions | v1: paginated data; page, per_page (1–100), type, from, to, search |
+| GET | /transactions | v1: paginated data; page, per_page (1–100), type, from, to, search, category_id, account_id |
 | POST | /transactions | category_id, optional account_id, type, amount, transaction_date, description |
 | GET / PUT / DELETE | /transactions/{id} | Owned transaction |
 | POST | /transactions/{id}/restore | Undo deletion within 10 minutes, returns a new transaction ID; one use |
 | POST | /transactions/import | format, csv (UTF-8 text), optional account_id; max 500 rows |
 | GET / POST | /accounts | List balances / name, type (cash/card/deposit), currency, opening_balance |
 | PUT / DELETE | /accounts/{id} | Rename / delete unused account |
-| GET / POST | /budgets | month (YYYY-MM) / month, amount, optional category_id, currency |
+| GET / POST | /budgets | month (YYYY-MM) / month, amount, optional category_id OR category_ids (1–30 expense categories), currency |
 | POST | /budgets/{id}/restore | Restore previous amount once |
 | POST | /budgets/plan | income, strategy (50-30-20/equal) |
 | GET | /statistics | period (daily/monthly/yearly), date (YYYY-MM-DD), currency |
 | GET / POST | /tags | List / name |
 | PUT | /transactions/{id}/tags | tag_ids (array of owned tag IDs) |
 | GET | /exchange-rates | base (KZT/USD/EUR/RUB); external provider, one-hour cache |
-| GET | /admin/users | Admin only |
+| GET | /admin/users | Admin only, v1 paginated |
+| PUT | /admin/users/{id}/role | Admin only; role (user/admin); cannot change own role |
 
 Amount responses use decimal strings. Statistics and budget amounts are in the selected currency; legacy transactions without an account are KZT. Statistics balance is transaction net flow (not total account opening balances). Budget status includes spent, remaining, used_percent and warning (>=80%).
-HTTP 200/201/204 success; 401 unauthenticated; 403 forbidden; 404 missing or not owned; 409 conflict; 422 validation (message and errors); 429 rate limit; 503 FX provider unavailable.
+HTTP 200/201/204 success; 400 malformed JSON; 401 unauthenticated; 403 forbidden; 404 missing or not owned; 409 conflict; 422 validation (message and errors); 429 rate limit; 503 FX provider unavailable.
+
+All API error responses use {"status": 422, "message": "Validation failed", "errors": {"field": ["reason"]}} (errors is an empty object for non-validation failures). Request logs contain route template, method, status and duration; successful authenticated mutations record only action and owner in activity_logs, not payloads or credentials.
 
 ## CSV formats
 

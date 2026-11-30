@@ -22,6 +22,11 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'password' => 'local-demo-only-2026',
         ]);
+        $admin = User::firstOrCreate(['email' => 'admin@example.com'], [
+            'name' => 'Local Admin',
+            'password' => 'local-admin-only-2026',
+        ]);
+        $admin->forceFill(['role_id' => 1])->save();
         foreach (['income' => 'Жалақы', 'expense' => 'Азық-түлік'] as $type => $name) {
             Category::firstOrCreate(['user_id' => $user->id, 'type' => $type, 'name' => $name]);
         }

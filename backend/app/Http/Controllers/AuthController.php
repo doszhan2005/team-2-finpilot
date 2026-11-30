@@ -63,9 +63,7 @@ class AuthController extends Controller
         $user = User::where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return response()->json([
-                'message' => 'Invalid email or password',
-            ], 401);
+            abort(401, 'Invalid email or password.');
         }
 
         return response()->json([
@@ -96,8 +94,13 @@ class AuthController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        return response()->json(
-            User::select('id', 'name', 'email', 'role_id')->get()
-        );
+        $query = User::select('id', 'name', 'email', 'role_id')->orderBy('id');
+        if ($request->is('api/v1/*')) {
+            $data = $request->validate(['per_page' => 'sometimes|integer|min:1|max:100']);
+
+            return response()->json($query->paginate($data['per_page'] ?? 20));
+        }
+
+        return response()->json($query->get());
     }
 }

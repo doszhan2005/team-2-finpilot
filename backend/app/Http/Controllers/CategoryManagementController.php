@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class CategoryManagementController extends Controller
@@ -35,7 +36,7 @@ class CategoryManagementController extends Controller
     public function destroy(Request $request, int $id): JsonResponse
     {
         $category = Category::where('user_id', $request->user()->id)->findOrFail($id);
-        abort_if(Transaction::where('category_id', $id)->exists() || Budget::where('category_id', $id)->exists(), 409, 'Category is in use.');
+        abort_if(Transaction::where('category_id', $id)->exists() || Budget::where('category_id', $id)->exists() || DB::table('budget_categories')->where('category_id', $id)->exists(), 409, 'Category is in use.');
         $category->delete();
 
         return response()->json(null, 204);

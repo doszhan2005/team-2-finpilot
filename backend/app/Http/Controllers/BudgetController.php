@@ -30,18 +30,25 @@ class BudgetController extends Controller
             'month' => 'required|date_format:Y-m',
             'amount' => 'required|numeric|min:0.01|max:9999999999.99|decimal:0,2',
             'currency' => ['sometimes', Rule::in(['KZT', 'USD', 'EUR', 'RUB'])],
+            'category_ids' => 'sometimes|array|min:1|max:30|prohibits:category_id',
+            'category_ids.*' => ['integer', 'distinct', Rule::exists('categories', 'id')->where('user_id', $request->user()->id)->where('type', 'expense')],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('user_id', $request->user()->id)->where('type', 'expense')],
         ]);
-        $budget = DB::transaction(function () use ($request, $data): Budget {
+        $ids = $data['category_ids'] ?? (isset($data['category_id']) ? [$data['category_id']] : []);
+        $ids = array_map('intval', $ids);
+        sort($ids, SORT_NUMERIC);
+        $scope = $this->scope($ids);
+        $budget = DB::transaction(function () use ($request, $data, $ids, $scope): Budget {
             $request->user()->newQuery()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             $budget = Budget::firstOrNew([
                 'user_id' => $request->user()->id,
                 'month' => $data['month'].'-01',
                 'currency' => $data['currency'] ?? 'KZT',
-                'scope' => (string) ($data['category_id'] ?? 'all'),
+                'scope' => $scope,
             ]);
-            $budget->category_id = $data['category_id'] ?? null;
+            $budget->category_id = count($ids) === 1 ? $ids[0] : null;
             $this->memento->change($budget, (string) $data['amount']);
+            $budget->categories()->sync($ids);
 
             return $budget->refresh();
         });
@@ -61,18 +68,28 @@ class BudgetController extends Controller
         return response()->json($this->status($budget));
     }
 
+    private function scope(array $ids): string
+    {
+        return match (count($ids)) {
+            0 => 'all',
+            1 => (string) $ids[0],
+            default => 'set:'.substr(hash('sha256', implode(',', $ids)), 0, 28),
+        };
+    }
+
     private function status(Budget $budget): array
     {
         $query = $this->transactions->forCurrency($budget->user_id, $budget->currency)
             ->where('type', 'expense')
             ->whereBetween('transaction_date', [$budget->month, date('Y-m-t', strtotime($budget->month))]);
-        if ($budget->category_id !== null) {
-            $query->where('category_id', $budget->category_id);
+        $ids = $budget->categories()->pluck('categories.id')->all();
+        if ($ids !== []) {
+            $query->whereIn('category_id', $ids);
         }
         $spent = Money::minor((string) $query->sum('amount'));
         $limit = Money::minor($budget->amount);
 
-        return [...$budget->toArray(), 'spent' => Money::decimal($spent),
+        return [...$budget->toArray(), 'category_ids' => $ids, 'spent' => Money::decimal($spent),
             'remaining' => Money::decimal($limit - $spent), 'used_percent' => round($spent / $limit * 100, 2),
             'warning' => $spent * 5 >= $limit * 4];
     }

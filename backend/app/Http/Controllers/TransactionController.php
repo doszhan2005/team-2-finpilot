@@ -20,7 +20,7 @@ class TransactionController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        if (! $request->is('api/v1/*') && ! $request->has('page')) {
+        if (! $request->is('api/v1/*') && ! $request->hasAny(['page', 'per_page', 'type', 'from', 'to', 'search', 'category_id', 'account_id'])) {
             return response()->json($this->repository->all($request->user()->id));
         }
 
@@ -28,12 +28,14 @@ class TransactionController extends Controller
             'per_page' => 'sometimes|integer|min:1|max:100',
             'page' => 'sometimes|integer|min:1',
             'type' => 'sometimes|in:income,expense',
+            'category_id' => 'sometimes|integer|min:1',
+            'account_id' => 'sometimes|integer|min:1',
             'from' => 'sometimes|date_format:Y-m-d',
             'to' => 'sometimes|date_format:Y-m-d',
             'search' => 'sometimes|string|max:100',
         ]);
         $query = Transaction::where('user_id', $request->user()->id);
-        foreach (['type' => ['type', '='], 'from' => ['transaction_date', '>='], 'to' => ['transaction_date', '<=']] as $key => [$column, $operator]) {
+        foreach (['type' => ['type', '='], 'from' => ['transaction_date', '>='], 'to' => ['transaction_date', '<='], 'category_id' => ['category_id', '='], 'account_id' => ['account_id', '=']] as $key => [$column, $operator]) {
             if (isset($data[$key])) {
                 $query->where($column, $operator, $data[$key]);
             }
