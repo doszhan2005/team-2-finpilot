@@ -61,3 +61,37 @@ Builder: FinancialReportBuilder. Memento: BudgetMemento (previous amount).
 Swagger UI: /swagger.html. Exchange rate data: https://www.exchangerate-api.com (not financial trading quotes).
 
 Local seed: `php artisan db:seed` creates a demo user, default categories and cash account only in local/testing environments. Never use local demo credentials in production.
+
+## Сұраныс және жауап мысалдары
+
+Тіркелу / кіру: `POST /api/v1/login` → `{"email":"demo@example.com","password":"demo-only-password"}`.
+Сәтті жауапта `message`, `user`, `role`, `token` болады. JWT-ді Bearer ретінде жіберу керек.
+
+`POST /api/v1/transactions`:
+```json
+{"category_id":1,"type":"income","amount":"150000.00","transaction_date":"2026-11-30","description":"Жалақы"}
+```
+201 жауабының үлгісі:
+```json
+{"id":12,"user_id":1,"category_id":1,"account_id":null,"type":"income","amount":"150000.00","transaction_date":"2026-11-30","description":"Жалақы"}
+```
+Нақты category_id және account_id мәндерін өз аккаунтыңыздың API жауабынан алу керек.
+
+`POST /api/v1/budgets` → `{"month":"2026-11","amount":"100000.00","currency":"KZT"}`.
+Жауапта spent, remaining, used_percent, warning көрсетіледі. Мысалы, spent=80000.00 кезінде used_percent=80 және warning=true.
+
+`GET /api/v1/transactions?page=1&per_page=20` → пагинация объектісі: current_page, data, per_page, total, last_page.
+
+`GET /api/v1/reports/monthly?month=2026-11&currency=KZT` → period, date, currency, income, expense, balance, categories.
+
+## Postman
+
+[FinPilot.postman_collection.json](FinPilot.postman_collection.json) файлын Postman Import арқылы ашыңыз. Әдепкі URL жергілікті Docker серверіне бағытталған; тек арнайы тесттік базаны пайдаланыңыз. Email-ды бірегей демо мәнге өзгертіңіз. Register/Login сәтті болса token, кейін қажетті ID-лар collection variables арқылы сақталады. Admin сұраныстары бөлек және қолмен іске қосылады. Нақты токенді ортақ репозиторийге сақтамаңыз.
+
+## Backend SOLID мысалдары
+
+- SRP: CsvImportController импортты үйлестіреді, CsvAdapter дерек пішінін түрлендіреді.
+- OCP: жаңа CSV немесе есептеу алгоритмі тиісті интерфейсті жүзеге асыра алады.
+- LSP: DailyStatistics, MonthlyStatistics, YearlyStatistics бір StatisticsStrategy келісіміне сәйкес.
+- ISP: StatisticsCalculator тек кезеңдік есептеу әдістерін қамтиды; TransactionStore сақтау әрекеттерін бөледі.
+- DIP: TransactionController және TransactionUndo TransactionStore интерфейсіне, статистика StatisticsCalculator интерфейсіне тәуелді. Байланыстыру AppServiceProvider арқылы орындалады.
