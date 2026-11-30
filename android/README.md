@@ -16,8 +16,9 @@ API: HTTPS `/api/v1/` on the deployed FinPilot Laravel service. The client sends
 - Login, registration, logout and profile with role display.
 - Account creation and individual currency balances; dashboard totals KZT only.
 - Income and expense creation; history, filtering, editing, confirmed deletion and restore.
-- Category CRUD; budget, warning and previous-limit restore.
-- Date/period/currency statistics and category bars.
+- Category and account CRUD; budget, warning, previous-limit restore and 50-30-20/equal planning.
+- Date/period/currency statistics and category bars; PDF and CSV export via Android file picker, CSV import (generic interchange formats), exchange rates.
+- Admin-only user list and role changes, enforced by the backend.
 - Repository + Observer refresh after successful financial changes.
 
 ## Verification
@@ -25,4 +26,4 @@ API: HTTPS `/api/v1/` on the deployed FinPilot Laravel service. The client sends
 - JVM tests: decimal validation, currency separation, Observer lifecycle, Retrofit headers and filters.
 - UI tests: login/add income/refresh/logout and invalid credentials/registration against an isolated mock API.
 - CI success and real-device testing must be verified; source implementation is not evidence of passing tests.
-- Offline write synchronization, PDF export, extended bank workflows, admin UI and release signing are not implemented in this iteration.
+- Offline write synchronization and real bank-specific integrations are not implemented; the server currently has no idempotency contract for safely replaying uncertain writes. Release signing must be done by the team with its own key.

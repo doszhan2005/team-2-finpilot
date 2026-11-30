@@ -22,11 +22,12 @@ final class ReportPdf {
         rows.add("Шығыс санаттары");
         if (report.categories != null) for (Api.Share share : report.categories)
             rows.add(share.name + ": " + share.amount + " " + report.currency);
-        try (PdfDocument document = new PdfDocument()) {
+        PdfDocument document = new PdfDocument();
+        try {
             int start = 0, page = 1;
             while (start < rows.size()) start = drawPage(document, rows, start, page++);
             document.writeTo(out);
-        }
+        } finally { document.close(); }
     }
     private static int drawPage(PdfDocument doc, List<String> rows, int start, int number) {
         PdfDocument.Page page = doc.startPage(new PdfDocument.PageInfo.Builder(595,842,number).create());
