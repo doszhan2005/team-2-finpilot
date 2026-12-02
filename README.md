@@ -1,300 +1,109 @@
 # FinPilot — Жеке қаржыны басқару жүйесі
 
-## 1. Жоба туралы
+**Team 2 · MVP 0.1.0 · Android + Laravel + MySQL**
 
-**FinPilot** — пайдаланушылардың жеке қаржысын басқаруға арналған мобильді қосымша.
+[![Backend CI](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/ci.yml)
+[![Android CI](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/android.yml)
 
-Қосымша арқылы пайдаланушылар күнделікті кірістері мен шығыстарын тіркеп, жеке бюджетін жоспарлап, қаржылық статистикасын бақылай алады.
+## 1. Мәселе, мақсат және аудитория
 
-Жоба Android мобильді қосымшасы, Laravel REST API сервері және MySQL дерекқоры негізінде әзірленеді.
+Күнделікті кіріс пен шығыс әртүрлі жерде сақталса, артық шығынды анықтау және айлық бюджетті жоспарлау қиындайды. FinPilot — студенттерге, жас отбасыларға және жеке қаржысын бақылайтын пайдаланушыларға арналған мобильді қосымша. Мақсат — қаржылық операцияларды бір жерде тіркеу, бюджет пен қалдықты бақылау, статистиканы түсінікті көрсету.
 
-## 2. Жобаның мақсаты
+## 2. Команда
 
-Жобаның негізгі мақсаты — пайдаланушыларға жеке қаржысын тиімді басқаруға көмектесетін ыңғайлы әрі функционалды мобильді қосымша әзірлеу.
-
-**Негізгі міндеттер:**
-
-- Кірістер мен шығыстарды есепке алу;
-- Жеке бюджетті жоспарлау;
-- Қаржылық операциялар тарихын сақтау;
-- Шығындарды санаттар бойынша бөлу;
-- Қаржылық статистиканы көрсету;
-- Пайдаланушы деректерінің қауіпсіздігін қамтамасыз ету.
-
-## 3. Проблема
-
-Қазіргі уақытта көптеген адамдар жеке қаржысын басқаруда қиындықтарға кездеседі.
-
-**Негізгі мәселелер:**
-
-- Күнделікті кірістер мен шығыстарды бақыламау;
-- Жеке бюджетті дұрыс жоспарламау;
-- Артық шығындарды анықтай алмау;
-- Қаржылық ақпараттың әртүрлі жерде сақталуы;
-- Жалпы қаржылық жағдайды толық бақылай алмау.
-
-**Шешімі:** Осы мәселелерді шешу мақсатында FinPilot мобильді қосымшасы әзірленеді. Қосымша пайдаланушыларға кірістер мен шығыстарды есепке алуға, бюджетті жоспарлауға және қаржылық статистиканы бақылауға мүмкіндік береді.
-
-## 4. Қолданылатын технологиялар
-
-| Технология | Қолданылуы |
-|---|---|
-| Android Studio | Мобильді қосымшаны әзірлеу |
-| Java | Android қосымшасының бағдарламалау тілі |
-| VS Code | PHP және Laravel серверлік кодын жазу және тексеру |
-| PHP | Серверлік бағдарламалау тілі |
-| Laravel | REST API әзірлеу |
-| MySQL | Деректер базасын басқару |
-| Retrofit | Android пен REST API арасындағы байланыс |
-| GitHub | Код нұсқаларын басқару және командалық жұмыс |
-| GitHub Actions | Автоматты тексеру және CI |
-| Postman | API сұраныстарын тестілеу |
-
-## 5. Топ мүшелері
-
-**Команда:** Team 2
-
-| Аты-жөні | Рөлі | GitHub |
+| Қатысушы | Рөлі | Жауапкершілігі |
 |---|---|---|
-| Аружан | Team Lead / Architect | [@arukxqw1a1a-hue](https://github.com/arukxqw1a1a-hue) |
-| Еркін | Backend Developer | [@erkinruslanuly-collab](https://github.com/erkinruslanuly-collab) |
-| Жәнібек | Frontend / Mobile Developer | [@zhanibekdalelkhan-collab](https://github.com/zhanibekdalelkhan-collab) |
-| Досжан | QA & DevOps Engineer | [@doszhan2005](https://github.com/doszhan2005) |
+| [Аружан](https://github.com/arukxqw1a1a-hue) | Team Lead / Architect | Талаптар, архитектура, паттерндер, review, MVP қабылдау |
+| [Еркін](https://github.com/erkinruslanuly-collab) | Backend Developer | Laravel/PHP, MySQL, REST API |
+| [Жәнібек](https://github.com/zhanibekdalelkhan-collab) | Frontend / Mobile Developer | Android, Java/XML, Retrofit |
+| [Досжан](https://github.com/doszhan2005) | QA & DevOps Engineer | CI, Docker, тестілеу, deployment |
 
-### Команда мүшелерінің міндеттері
+## 3. Іске асырылған функциялар
 
-**Team Lead / Architect — Аружан**
+- Email/құпиясөз арқылы тіркелу, кіру, шығу; User/Admin рөлдері.
+- Шоттар: қолма-қол, карта, депозит; KZT/USD/EUR/RUB, Dashboard-та KZT шоттарының жиынтығы.
+- Кіріс/шығыс, санаттар, тарих, іздеу, сүзгілеу, өзгерту, жою және соңғы жоюды қалпына келтіру.
+- Айлық бюджет, лимит қалдығы, 80% ескерту, алдыңғы лимитті қайтару, 50/30/20 және тең бөлу.
+- Күндік/айлық/жылдық статистика, санаттар үлесі, PDF/CSV экспорт, екі жалпы CSV импорт форматы, валюта бағамдары.
+- Профиль; Admin үшін пайдаланушылар тізімі және рөл өзгерту. API иелік пен рөлді серверде тексереді.
 
-- Жобаның архитектурасын жоспарлау;
-- Команда жұмысын ұйымдастыру;
-- Тапсырмаларды бөлу;
-- Код өзгерістерін тексеру.
+[SRS және 12 User Story](SRS.md) — бастапқы талаптар. Нақты орындалу мен шектеулер төменде және [QA есебінде](docs/TESTING.md) көрсетілген.
 
-**Backend Developer — Еркін**
+## 4. Технологиялар
 
-- Laravel және PHP арқылы REST API әзірлеу;
-- MySQL дерекқорымен жұмыс істеу;
-- Серверлік логиканы жүзеге асыру;
-- Пайдаланушылардың деректерін өңдеу.
-
-**Frontend / Mobile Developer — Жәнібек**
-
-- Android Studio арқылы мобильді қосымша жасау;
-- Java тілінде интерфейс әзірлеу;
-- Retrofit арқылы API-мен байланыс орнату;
-- Қаржылық ақпаратты экранда көрсету.
-
-**QA & DevOps Engineer — Досжан**
-
-- VS Code арқылы кодты тексеру;
-- GitHub репозиторийін басқаруға қатысу;
-- Pull Request және Code Review жұмыстарын орындау;
-- GitHub Actions арқылы CI баптау;
-- API және бағдарламалық тестілеу;
-- Қателерді анықтау және тіркеу.
-
-## 6. Жүйенің негізгі функциялары
-
-FinPilot қосымшасында келесі функцияларды іске асыру жоспарланған:
-
-1. Пайдаланушыны тіркеу және жүйеге кіру.
-2. Кірістерді қосу, өзгерту және жою.
-3. Шығыстарды қосу, өзгерту және жою.
-4. Қаржылық операцияларды санаттарға бөлу.
-5. Айлық бюджетті жоспарлау.
-6. Қаржылық статистиканы көрсету.
-7. Кірістер мен шығыстар тарихын қарау.
-8. Пайдаланушы профилін басқару.
-
-## 7. Жүйе архитектурасы
-
-FinPilot жүйесі үш негізгі компоненттен тұрады:
-
-### 1. Android мобильді қосымшасы (Java)
-
-- Пайдаланушы интерфейсін қамтамасыз етеді;
-- Кірістер мен шығыстарды енгізуге мүмкіндік береді;
-- Қаржылық ақпаратты экранда көрсетеді;
-- Retrofit арқылы серверге сұраныс жібереді.
-
-### 2. Laravel REST API сервері (PHP)
-
-- Android қосымшасынан келген сұраныстарды өңдейді;
-- Пайдаланушыларды тіркеу және авторизациялау логикасын орындайды;
-- Қаржылық операцияларды басқарады;
-- MySQL дерекқорымен байланысады;
-- Нәтижені JSON форматында қайтарады.
-
-### 3. MySQL дерекқоры
-
-- Пайдаланушылар туралы ақпаратты сақтайды;
-- Кірістер мен шығыстарды сақтайды;
-- Бюджеттер мен қаржылық санаттарды сақтайды;
-- Операциялар тарихын жүргізеді.
-
-### Жүйенің жұмыс істеу схемасы
-
-Android (Java) → Retrofit → REST API → Laravel (PHP) → MySQL
-
-Мобильді қосымша серверге REST API арқылы сұраныс жібереді. Laravel сервері PHP тілінде сұранысты өңдеп, MySQL дерекқорымен байланысады және нәтижені JSON форматында мобильді қосымшаға қайтарады.
-
-## 8. Design Patterns — Жобалау үлгілері
-
-FinPilot жобасында бағдарламалық архитектураны жақсарту, кодты қайта пайдалануды жеңілдету және жүйені кеңейту мақсатында келесі алты жобалау үлгісін қолдану жоспарланған:
-
-| Pattern | Қолданылуы |
+| Қабат | Технология |
 |---|---|
-| Repository | Деректермен жұмыс істеу логикасын бөлу |
-| Adapter | API деректерін қосымшаға қажетті форматқа түрлендіру |
-| Strategy | Қаржылық есептеудің әртүрлі алгоритмдерін қолдану |
-| Builder | Қаржылық есептерді кезең-кезеңімен құрастыру |
-| Memento | Бюджеттің алдыңғы күйін сақтау және қалпына келтіру |
-| Observer | Деректер өзгергенде мобильді интерфейсті жаңарту |
+| Mobile | Java 17, XML, Android SDK 35, minSdk 26, Gradle 8.11.1 |
+| HTTP | Retrofit 2.11.0, OkHttp 4.12.0, Gson, HTTPS/JSON |
+| Backend | PHP 8.5 (Docker), Laravel 13.x, Firebase PHP-JWT 7.2.2, Sanctum |
+| Database | MySQL 8.4 (Docker/CI) |
+| QA/DevOps | PHPUnit, Espresso, MockWebServer, Docker Compose, GitHub Actions, Northflank |
 
-### 1. Repository Pattern
+## 5. Архитектура және дерекқор
 
-Дерекқормен жұмыс істеу операцияларын негізгі бизнес-логикадан бөлу үшін қолданылады.
+```mermaid
+flowchart LR
+    U[User / Admin] --> A[Android Java + XML]
+    A <-->|HTTPS REST JSON /api/v1| B[Laravel API]
+    B <-->|Eloquent / Repository| D[(MySQL)]
+    B -->|HTTPS / cache| X[Exchange Rate API]
+```
 
-### 2. Adapter Pattern
+[C4 және sequence диаграммалар](docs/ARCHITECTURE.md) · [ER диаграммасы](docs/ER_DIAGRAM.md) · [ADR шешімдері](docs/ADR.md).
 
-REST API арқылы алынған деректерді Android қосымшасында қолданылатын модельдерге сәйкестендіреді.
+## 6. Іске қосу
 
-### 3. Strategy Pattern
+**Демо (Android 8.0+):** [Android Studio жобасы](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46498041131/artifacts/15415572273), [Debug APK архиві](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46498041131/artifacts/15415467036). GitHub аккаунты қажет; Actions артефактілерінің сақтау мерзімі шектеулі. Архивті ашып APK орнатыңыз немесе Android Studio-да ішкі жоба қалтасын ашып Run басыңыз. Қосымша HTTPS демо серверіне қосылады. Тек тест аккаунтын пайдаланыңыз.
 
-Күнделікті, айлық және жылдық қаржылық статистиканы әртүрлі есептеу алгоритмдері арқылы жүзеге асырады.
-
-### 4. Builder Pattern
-
-Қаржылық есептерді қажетті параметрлер бойынша кезең-кезеңімен қалыптастырады.
-
-### 5. Memento Pattern
-
-Бюджет параметрлерінің алдыңғы күйін сақтап, қажет болған жағдайда қалпына келтіруге мүмкіндік береді.
-
-### 6. Observer Pattern
-
-Қаржылық деректер өзгерген кезде Android интерфейсін автоматты жаңарту үшін қолданылады. Java ортасында Observer немесе LiveData механизмдері пайдаланылуы мүмкін.
-
-**Жобалау үлгілерінің топтары:**
-
-- Creational — Builder;
-- Structural — Adapter;
-- Behavioral — Strategy, Memento, Observer;
-- Architectural — Repository.
-
-## 9. Деректер базасы
-
-MySQL дерекқорында келесі негізгі кестелерді құру жоспарланған:
-
-| Кесте | Мақсаты |
-|---|---|
-| users | Пайдаланушылар |
-| roles | Пайдаланушы рөлдері |
-| transactions | Қаржылық операциялар |
-| categories | Кіріс және шығыс санаттары |
-| budgets | Жеке бюджеттер |
-| budget_categories | Бюджет пен санат арасындағы байланыс |
-
-Кестелер арасында 1:N және M:N байланыстары қарастырылады.
-
-## 10. Жобаны әзірлеу құралдары
-
-### VS Code
-
-Laravel, PHP және REST API серверлік бөлігін жазу, өзгерту және тексеру үшін қолданылады.
-
-### Android Studio
-
-Java тілінде Android мобильді қосымшасын әзірлеу және эмуляторда тексеру үшін қолданылады.
-
-### MySQL
-
-Қаржылық деректерді сақтау және басқару үшін пайдаланылады.
-
-### GitHub
-
-Команда мүшелерінің кодпен бірлесіп жұмыс істеуіне, өзгерістерді бақылауға және Pull Request арқылы біріктіруге арналған.
-
-### Postman
-
-REST API сұраныстары мен жауаптарын тексеру үшін қолданылады.
-
-## 11. GitHub жұмыс тәртібі
-
-Команда GitHub арқылы бірлесіп жұмыс істейді.
-
-**Негізгі ережелер:**
-
-1. `main` тармағы қорғалады.
-2. Әр тапсырма жеке branch ішінде орындалады.
-3. Өзгерістер commit арқылы сақталады.
-4. Код GitHub репозиторийіне push арқылы жіберіледі.
-5. Өзгерістер Pull Request арқылы ұсынылады.
-6. Pull Request кемінде бір команда мүшесінің тексеруінен өтеді.
-7. Мақұлданған өзгерістер `main` тармағына біріктіріледі.
-
-**GitHub репозиторийі:**
-
-https://github.com/doszhan2005/team-2-finpilot
-
-## 12. Тестілеу және қауіпсіздік
-
-[![FinPilot CI](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/doszhan2005/team-2-finpilot/actions/workflows/ci.yml)
-[![Service and domain coverage 99.44%](https://img.shields.io/badge/service%20%26%20domain%20coverage-99.44%25-brightgreen)](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46388835505)
-
-Расталған Backend CI нәтижесі (commit `004bb8f`): 45 Unit Test, 42 Feature Test (41 API integration және 1 web smoke), барлығы 87 тест пен 280 assertion сәтті өтті. Service/domain line coverage — 99,44% (179/180 жол), минимум 60%. Көрсеткіш `backend/app/Services` және `backend/app/Domain` кодтарына қатысты, бүкіл жүйеге емес.
-
-Жергілікті іске қосу:
+**Репозиторийден:**
 
 ```bash
+git clone https://github.com/doszhan2005/team-2-finpilot.git
+cd team-2-finpilot
 docker compose up --build -d --wait
 ```
 
-Swagger UI: http://localhost:8000/swagger.html
+Local health: http://localhost:8000/up · Swagger: http://localhost:8000/swagger.html
 
-API v1 келісімі: [docs/API.md](docs/API.md). [MySQL ER диаграммасы](docs/ER_DIAGRAM.md). [Postman collection](docs/FinPilot.postman_collection.json).
+Local демо деректері қажет болса: `docker compose exec app php artisan db:seed` (тек local/testing). Қолданыстағы Android build қашықтағы HTTPS API-ға бағытталған; local Docker API-мен байланыс автоматты түрде орнамайды. Жергілікті API қолдану үшін URL және қауіпсіз debug network конфигурациясын бөлек баптау қажет.
 
-Тесттер:
+Android Studio → Open → `android/`, JDK 17 және SDK 35, Run. [Android build нұсқаулығы](android/README.md).
 
-```bash
-cd backend
-composer install
-php artisan test
-```
+Production compose үшін [.env.production.example](.env.production.example) және [TESTING.md](docs/TESTING.md) қараңыз. APP_KEY, DB_PASSWORD, DB_ROOT_PASSWORD және доменді жеке орнатыңыз; құпия мәндерді GitHub-қа қоспаңыз.
 
-Толық тест сценарийлері, coverage есебі, CI және серверлік іске қосу: [docs/TESTING.md](docs/TESTING.md).
+## 7. Демонстрация және API
 
-Android UI тесттері мен қашықтағы HTTPS серверде толық live demo әлі бөлек тексерілуі керек.
+- [Health](https://p01--finpilot-backend--kttmpnmwx4bn.code.run/up)
+- [Swagger UI](https://p01--finpilot-backend--kttmpnmwx4bn.code.run/swagger.html)
+- API base: `https://p01--finpilot-backend--kttmpnmwx4bn.code.run/api/v1/`
+- [API құжаттамасы](docs/API.md), [Postman collection](docs/FinPilot.postman_collection.json).
+- [Пайдаланушы нұсқаулығы және демо сценарийі](docs/USER_GUIDE.md).
 
-## 13. Жобаның орындалу мерзімі
+Экрандар: кіріс/тіркелу — [screen_auth.xml](android/app/src/main/res/layout/screen_auth.xml), Dashboard — [screen_dashboard.xml](android/app/src/main/res/layout/screen_dashboard.xml). Нақты интерфейс Android Studio-да немесе телефонда көрсетіледі; скриншоттар кейін жеке тіркеледі.
 
-**Басталуы:** 23 қараша 2026 жыл
+## 8. Design Patterns және SOLID
 
-**Аяқталуы:** 11 желтоқсан 2026 жыл
+| Pattern | Тобы | Нақты іске асырылуы |
+|---|---|---|
+| Repository | Architectural | TransactionStore / TransactionRepository |
+| Adapter | Structural | StandardCsvAdapter / SignedCsvAdapter |
+| Strategy | Behavioral | Daily/Monthly/YearlyStatistics, бюджет жоспарлау стратегиялары |
+| Builder | Creational | FinancialReportBuilder |
+| Memento | Behavioral | BudgetMemento, TransactionUndo |
+| Observer | Behavioral | FinanceRepository және MainActivity |
 
-**Жалпы ұзақтығы:** 3 апта
+[Код сілтемелері, UML, баламалар, кемшіліктер және SOLID талдауы](docs/PATTERNS.md).
 
-**Жоба кезеңдері:**
+## 9. QA нәтижесі және GitHub workflow
 
-- **1-апта:** талаптарды анықтау, архитектура, дерекқор және бастапқы функциялар.
-- **2-апта:** REST API, Android интеграциясы және MVP әзірлеу.
-- **3-апта:** Design Patterns, тестілеу, құжаттама және жобаны қорғау.
+Backend: [CI #46498040620](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46498040620), 89 тест, 284 assertion, service/domain coverage 99,44% (179/180; бүкіл жоба емес). Құжаттама біріктірілгеннен кейінгі [Backend CI #46503976158](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46503976158) де сәтті. [Android CI #46498041131](https://github.com/doszhan2005/team-2-finpilot/actions/runs/46498041131): build, JVM, lint және 2 mock API UI тесті PASS. Нақты эмулятор/телефон сынақтары [TESTING.md](docs/TESTING.md) ішінде.
 
-## 14. Жоба құжаттамасы
+`main` → жеке branch → commit → PR → тәуелсіз review → CI → merge. [Issues](https://github.com/doszhan2005/team-2-finpilot/issues) · [PR](https://github.com/doszhan2005/team-2-finpilot/pulls).
 
-Жоба барысында келесі құжаттар дайындалады:
+## 10. Құжаттама, нұсқа және шектеулер
 
-- `README.md` — жоба туралы жалпы ақпарат;
-- `SRS.md` — функционалдық және функционалдық емес талаптар;
-- `ARCHITECTURE.md` — жүйе архитектурасы;
-- `PATTERNS.md` — қолданылатын жобалау үлгілері;
-- `API.md` — REST API құжаттамасы;
-- `USER_GUIDE.md` — пайдаланушы нұсқаулығы.
+[SRS](SRS.md) · [Architecture](docs/ARCHITECTURE.md) · [Patterns](docs/PATTERNS.md) · [ER](docs/ER_DIAGRAM.md) · [Seed plan](docs/SEED_PLAN.md) · [ADR](docs/ADR.md) · [API](docs/API.md) · [Testing](docs/TESTING.md) · [User guide](docs/USER_GUIDE.md) · [Changelog](CHANGELOG.md).
 
-## 15. Күтілетін нәтиже
+Бұл оқу жобасының MVP демонстрациялық нұсқасы. APK — debug, жеке release кілтімен қолтаңбаланған тарату нұсқасы әлі дайын емес. Офлайн жазу синхрондауы, нақты банк API, автоматты қайталама операциялар, жинақ мақсаттары және қосымша өнім талаптары толық орындалмаған. CSV/PDF сақтау тексерілген, мазмұны бойынша толық қолмен қабылдау жүргізілмеген. Сервер құпияларын жаңарту қажет. Құжаттағы архитектуралық және қауіпсіздік сипаттамалары production аудитінің орнына жүрмейді.
 
-Жоба соңында пайдаланушылардың жеке қаржысын басқаруға арналған жұмыс істейтін Android мобильді қосымшасын әзірлеу жоспарланған.
-
-Қосымша Laravel (PHP) серверімен REST API арқылы байланысып, MySQL дерекқорындағы ақпаратты өңдейді.
-
-Команда GitHub арқылы бірлесіп жұмыс істеп, жобалау үлгілерін, тестілеуді және автоматтандырылған CI процесін қолданады.
+Лицензия: жоба түбірінде LICENSE әзірге бекітілмеген; команда лицензияны жеке келіседі. Байланыс: команда GitHub профилдері және репозиторий Issues.
