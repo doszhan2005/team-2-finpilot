@@ -1,29 +1,45 @@
 # FinPilot Android (Java + XML)
 
-Android Studio → Open → select the `android/` directory. JDK 17, Android SDK 35, Gradle wrapper 8.11.1. Minimum Android 8 (API 26).
+## Іске қосу нұсқаулығы
 
-Windows terminal:
+Android Studio → Open → `android/` бумасын таңдаңыз.
+
+Техникалық талаптар: JDK 17, Android SDK 35, Gradle Wrapper 8.11.1. Қолдау көрсетілетін ең төменгі нұсқа — Android 8.0 (API 26).
+
+Windows терминалында:
+
 ```powershell
 cd android
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk`. This is a debug build, not a signed release. For live tests use disposable accounts only; before real users are onboarded rotate the previously exposed server secrets.
+Debug APK файлы: `app/build/outputs/apk/debug/app-debug.apk`. Бұл — тестілеуге арналған Debug нұсқасы, цифрлық қолтаңбамен бекітілген Release нұсқасы емес. Нақты серверде тестілеу кезінде тек уақытша аккаунттарды пайдаланыңыз. Нақты пайдаланушыларды тіркемес бұрын бұрын жария болып қалған серверлік құпия деректерді жаңарту қажет.
 
-API: HTTPS `/api/v1/` on the deployed FinPilot Laravel service. The client sends JSON and Bearer JWT, keeps the session only in memory and requests a new login after expiry/process restart. Production traffic is HTTPS-only. Debug instrumentation uses a local mock endpoint; tests do not change the production database.
+## API және қауіпсіздік
 
-## Implemented in source
-- Login, registration, logout and profile with role display.
-- Account creation and individual currency balances; dashboard totals KZT only.
-- Income and expense creation; history, filtering, editing, confirmed deletion and restore.
-- Category and account CRUD; budget, warning, previous-limit restore and 50-30-20/equal planning.
-- Date/period/currency statistics and category bars; PDF and CSV export via Android file picker, CSV import (generic interchange formats), exchange rates.
-- Admin-only user list and role changes, enforced by the backend.
-- Repository + Observer refresh after successful financial changes.
+Android қосымшасы орналастырылған FinPilot Laravel серверінің HTTPS арқылы қолжетімді `/api/v1/` интерфейсімен байланысады. Клиент JSON форматындағы мәліметтер мен Bearer JWT токенін жібереді. Сессия тек жедел жадта сақталады. Токен мерзімі аяқталғанда немесе қосымша процесі қайта іске қосылғанда жүйеге қайта кіру қажет.
 
-## Verification
-- Android CI builds debug APK, runs JVM tests and emulator tests.
-- JVM tests: decimal validation, currency separation, Observer lifecycle, Retrofit headers and filters.
-- UI tests: login/add income/refresh/logout and invalid credentials/registration against an isolated mock API.
-- CI success and real-device testing must be verified; source implementation is not evidence of passing tests.
-- Offline write synchronization and real bank-specific integrations are not implemented; the server currently has no idempotency contract for safely replaying uncertain writes. Release signing must be done by the team with its own key.
+Нақты сервермен байланыс тек HTTPS арқылы жүзеге асырылады. Debug интерфейс тесттері жергілікті Mock API арқылы орындалады және негізгі дерекқордағы мәліметтерді өзгертпейді.
+
+## Бастапқы кодта іске асырылған функциялар
+
+- Тіркелу, жүйеге кіру және шығу, пайдаланушы профилі мен рөлін көрсету.
+- Қаржылық шоттарды құру және әр валютадағы шот балансын бөлек бақылау. Басты бетте тек KZT валютасындағы шоттардың жалпы балансы көрсетіледі.
+- Кірістер мен шығыстарды қосу, транзакциялар тарихын қарау, сүзгілеу, өзгерту, растау арқылы жою және қалпына келтіру.
+- Санаттар мен шоттарды қосу, қарау, өзгерту және жою (CRUD). Бюджет орнату, ескерту, алдыңғы лимитті қалпына келтіру, 50/30/20 және тең бөлу әдістерімен жоспарлау.
+- Күн, кезең және валюта бойынша статистика, санаттар бойынша графикалық жолақтар. Android файл таңдау интерфейсі арқылы PDF және CSV есептерін экспорттау, жалпы дерек алмасу форматындағы CSV файлдарын импорттау, валюта бағамдарын қарау.
+- Пайдаланушылар тізімін қарау және рөлдерін өзгерту тек әкімшіге қолжетімді. Бұл шектеу сервер тарапынан қамтамасыз етіледі.
+- Қаржылық мәліметтер сәтті өзгергеннен кейін Repository және Observer паттерндері арқылы интерфейсті жаңарту.
+
+## Тестілеу
+
+- Android CI жүйесі Debug APK файлын құрастырады, JVM тесттері мен эмулятордағы тесттерді орындайды.
+- JVM тесттері: ондық сандарды тексеру, валюталарды бөлек есептеу, Observer паттернінің өмірлік циклі, Retrofit сұраныстарының тақырыптары мен сүзгілері.
+- UI тесттері: жүйеге кіру, кіріс қосу, балансты жаңарту, жүйеден шығу, қате тіркелгі деректерін тексеру және тіркелу. Тесттер оқшауланған Mock API арқылы орындалады.
+- CI нәтижелері мен нақты құрылғыдағы тестілеу бөлек расталуы тиіс. Функцияның бастапқы кодта болуы тесттің сәтті өткенін білдірмейді.
+
+## Ағымдағы шектеулер
+
+- Интернетсіз енгізілген мәліметтерді синхрондау және нақты банктік жүйелермен интеграция іске асырылмаған.
+- Серверде орындалу нәтижесі белгісіз жазу сұраныстарын қауіпсіз қайталауға арналған идемпотенттік келісімшарт әзірге жоқ.
+- Release нұсқасына команда өзінің цифрлық кілтімен қолтаңба қоюы қажет.
